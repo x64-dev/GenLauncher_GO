@@ -183,8 +183,6 @@ namespace GenLauncherNet
         private async Task GetFileInfo()
         {
             _downloadUrl = DownloadsLinkParser.ParseDownloadLink(ModBoxData.ContainerModification.SimpleDownloadLink);
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls | SecurityProtocolType.Ssl3;
-
             var mes = new HttpRequestMessage(HttpMethod.Get, _downloadUrl);
 
             _response = await _httpClient.SendAsync(mes, HttpCompletionOption.ResponseHeadersRead);

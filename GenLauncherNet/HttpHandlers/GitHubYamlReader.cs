@@ -27,7 +27,6 @@ namespace GenLauncherNet
             _httpClient = new HttpClient { Timeout = TimeSpan.FromDays(1) };
 
             _httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("GenLauncher", "1"));
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls | SecurityProtocolType.Ssl3;
 
             using (var response = await _httpClient.GetAsync(_yamlURL, HttpCompletionOption.ResponseHeadersRead))
                 return await DownloadFileFromHttpResponseMessage<T>(response);

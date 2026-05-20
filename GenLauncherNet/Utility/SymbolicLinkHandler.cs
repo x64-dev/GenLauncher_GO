@@ -5,7 +5,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
-using SymbolicLinkSupport;
 
 namespace GenLauncherNet
 {
@@ -26,7 +25,7 @@ namespace GenLauncherNet
         {
             try
             {
-                if (file.IsSymbolicLink() && !file.FullName.Contains("SymbolicLinkSupport.dll"))
+                if (!string.IsNullOrEmpty(file.LinkTarget))
                 {
                     File.Delete(file.FullName);
                 }
@@ -109,7 +108,7 @@ namespace GenLauncherNet
 
             if (File.Exists(Path.ChangeExtension(targetFile, "big")))
             {
-                if (File.Exists(Path.ChangeExtension(targetFile, "big") + EntryPoint.GenLauncherReplaceSuffix) || (new FileInfo(Path.ChangeExtension(targetFile, "big"))).IsSymbolicLink())
+                if (File.Exists(Path.ChangeExtension(targetFile, "big") + EntryPoint.GenLauncherReplaceSuffix) || !string.IsNullOrEmpty((new FileInfo(Path.ChangeExtension(targetFile, "big"))).LinkTarget))
                     File.Delete(Path.ChangeExtension(targetFile, "big"));
                 else
                     File.Move(Path.ChangeExtension(targetFile, "big"), Path.ChangeExtension(targetFile, "big") + EntryPoint.GenLauncherReplaceSuffix);

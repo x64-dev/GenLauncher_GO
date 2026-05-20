@@ -1,13 +1,9 @@
-﻿using Minio;
+using Minio;
 using Minio.DataModel;
+using Minio.DataModel.Args;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
-using System.Net;
-using System.Net.Sockets;
-using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -15,7 +11,7 @@ namespace GenLauncherNet
 {
     public class S3StorageHandler
     {
-        private MinioClient minioClient;
+        private IMinioClient minioClient;
 
         public const string GenInsavePKey = "S58TYR9ISEZV8PBP8QG1";
         public const string GenInsaveSKey = "b2RU1oqVU5toJRnb4gODrXX8sBSgoLcHRX6qPWxj";
@@ -28,38 +24,61 @@ namespace GenLauncherNet
 
             Thread.CurrentThread.CurrentCulture = current;
 
-            if (string.IsNullOrEmpty(version.S3HostPublicKey) || String.IsNullOrEmpty(version.S3HostSecretKey))
-                minioClient = new MinioClient(version.S3HostLink, GenInsavePKey, GenInsaveSKey);
+            if (string.IsNullOrEmpty(version.S3HostPublicKey) || string.IsNullOrEmpty(version.S3HostSecretKey))
+                minioClient = CreateClient(version.S3HostLink, GenInsavePKey, GenInsaveSKey);
             else
-                minioClient = new MinioClient(version.S3HostLink, version.S3HostPublicKey, version.S3HostSecretKey);
+                minioClient = CreateClient(version.S3HostLink, version.S3HostPublicKey, version.S3HostSecretKey);
 
             return await GetFilesFromBucket(version);
         }
 
+        private static IMinioClient CreateClient(string endpoint, string accessKey, string secretKey)
+        {
+            if (string.IsNullOrWhiteSpace(endpoint))
+                throw new ArgumentException("S3 endpoint is missing from the modification metadata.", nameof(endpoint));
+
+            endpoint = endpoint.Trim();
+            var useSsl = false;
+
+            if (endpoint.Contains("://") && Uri.TryCreate(endpoint, UriKind.Absolute, out var uri))
+            {
+                endpoint = uri.Authority;
+                useSsl = string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+            }
+            else if (endpoint.EndsWith(":443", StringComparison.OrdinalIgnoreCase))
+            {
+                useSsl = true;
+            }
+
+            if (string.IsNullOrWhiteSpace(endpoint))
+                throw new ArgumentException("S3 endpoint is missing from the modification metadata.", nameof(endpoint));
+
+            var client = new MinioClient()
+                .WithEndpoint(endpoint)
+                .WithCredentials(accessKey, secretKey);
+
+            if (useSsl)
+            {
+                client = client.WithSSL();
+            }
+
+            return client.Build();
+        }
+
         private async Task<List<ModificationFileInfo>> GetFilesFromBucket(ModificationVersion version)
         {
-            var getListBucketsTask = await minioClient.ListBucketsAsync();
+            var filesList = new List<ModificationFileInfo>();
+            var args = new ListObjectsArgs()
+                .WithBucket(version.S3BucketName)
+                .WithPrefix(version.S3FolderName)
+                .WithRecursive(true);
 
-            var filestList = new List<ModificationFileInfo>();
-
-            bool finished = false;
-
-            var result = minioClient.ListObjectsAsync(version.S3BucketName, version.S3FolderName, true);
-
-            var subscription = result.Subscribe(
-            item =>
+            await foreach (Item item in minioClient.ListObjectsEnumAsync(args))
             {
-                filestList.Add(new ModificationFileInfo(item.Key.Replace(version.S3FolderName + '/', ""), item.ETag, item.Size));
-            },
-            ex => throw new Exception("Cannot enumerate objects in S3 storage"),
-            () => finished = true);
-
-
-            while (!finished)
-            {
-
+                filesList.Add(new ModificationFileInfo(item.Key.Replace(version.S3FolderName + '/', ""), item.ETag, item.Size));
             }
-            return filestList;
+
+            return filesList;
         }
     }
 }

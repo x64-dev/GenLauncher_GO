@@ -1,16 +1,8 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Reflection;
-using System.Runtime.InteropServices.ComTypes;
 using System.Security.Cryptography;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
 
 namespace GenLauncherNet
 {
@@ -20,28 +12,6 @@ namespace GenLauncherNet
         {
             CheckAndExtractDllInSubFolder("x64", "7z.dll");
             CheckAndExtractDllInSubFolder("x86", "7z.dll");
-        }
-
-        public static void ExtractLangDlls()
-        {
-            var langHash = new HashSet<string>() { "ar", "de", "es", "fr", "hr", "pt", "ru", "tr", "uk", "zh" };
-
-            var cultureInfo = CultureInfo.CurrentCulture.TwoLetterISOLanguageName;
-
-            if (langHash.Contains(cultureInfo))
-            {
-                CheckAndExtractDllInSubFolder(cultureInfo, "GenLauncher.resources.dll");
-            }
-
-            //fucking .net can't extract resource from folder with "-", so it can't extract dll from "zh-Hant" and in the same time, it doesn't know culture zh, only zh-Hant.
-            if (cultureInfo == "zh")
-            {
-                if (Directory.Exists("zh-Hant"))
-                {
-                    Directory.Delete("zh-Hant", true);
-                }
-                Directory.Move("zh", "zh-Hant");
-            }
         }
 
         public static void ExctractImages()
@@ -83,21 +53,6 @@ namespace GenLauncherNet
             }
         }
 
-        private static void Delete7zDllsIfItsOutDated()
-        {
-            if (File.Exists("SevenZipExtractor.dll"))
-            {
-                var fileInfo = FileVersionInfo.GetVersionInfo("SevenZipExtractor.dll");
-
-                if (fileInfo.FileVersion == "1.0.15.0")
-                {
-                    File.Delete("SevenZipExtractor.dll");
-                    File.Delete(Path.Combine("x86", "7z.dll"));
-                    File.Delete(Path.Combine("x64", "7z.dll"));
-                }
-            }
-        }
-
         private static void CheckAndExtractDllInSubFolder(string folder, string filename)
         {
             if (File.Exists(folder + "\\" + filename))
@@ -133,20 +88,6 @@ namespace GenLauncherNet
                         {
                             resource?.CopyTo(file);
                         }
-                    }
-                }
-            }
-        }
-
-        private static void CheckAndExtractDll(string dllName)
-        {
-            if (!File.Exists(dllName))
-            {
-                using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("GenLauncherNet.Dlls." + dllName))
-                {
-                    using (var file = new FileStream(dllName, FileMode.Create, FileAccess.Write))
-                    {
-                        resource?.CopyTo(file);
                     }
                 }
             }

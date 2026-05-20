@@ -16,8 +16,9 @@ namespace GenLauncherNet
         public IUpdater CreateUpdater(ModificationViewModel modification, bool httpSingleFileDownload = false)
         {
             IUpdater updater = null;
-            if (string.IsNullOrEmpty(modification.LatestVersion.S3HostLink) ||
-                string.IsNullOrEmpty(modification.LatestVersion.S3FolderName) ||
+            if (string.IsNullOrWhiteSpace(modification.LatestVersion.S3HostLink) ||
+                string.IsNullOrWhiteSpace(modification.LatestVersion.S3BucketName) ||
+                string.IsNullOrWhiteSpace(modification.LatestVersion.S3FolderName) ||
                 httpSingleFileDownload)
             {
                 updater = new HttpSingleFileUpdater();
