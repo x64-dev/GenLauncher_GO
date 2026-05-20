@@ -386,9 +386,6 @@
     <data name="NetRequired2" xml:space="preserve">
     <value>.NET Framework {0} oder neuer wird benötigt</value>
   </data>
-    <data name="NewUpdateForGenLauncher" xml:space="preserve">
-    <value>Neue Update {0} für GenLauncher ist zum download verfügbar!</value>
-  </data>
     <data name="No" xml:space="preserve">
     <value>Nein</value>
   </data>

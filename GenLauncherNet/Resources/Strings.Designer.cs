@@ -853,15 +853,6 @@ namespace GenLauncherNet.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to New update {0} for GenLauncher is available to download!.
-        /// </summary>
-        public static string NewUpdateForGenLauncher {
-            get {
-                return ResourceManager.GetString("NewUpdateForGenLauncher", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to No.
         /// </summary>
         public static string No {

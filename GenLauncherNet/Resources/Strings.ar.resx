@@ -380,9 +380,6 @@
     <data name="NetRequired2" xml:space="preserve">
     <value>مطلوب إصدار NET Framework {0} أو أحدث</value>
   </data>
-    <data name="NewUpdateForGenLauncher" xml:space="preserve">
-    <value>تحديث جديد {0} لـGenlauncher متاح للتحميل</value>
-  </data>
     <data name="No" xml:space="preserve">
     <value>لا</value>
   </data>

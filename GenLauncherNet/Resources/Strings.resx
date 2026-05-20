@@ -225,7 +225,7 @@
     <value>Continue anyway</value>
   </data>
     <data name="CurrentVersion" xml:space="preserve">
-    <value>Version: </value>
+    <value>Current Version: </value>
   </data>
     <data name="CustomCamera" xml:space="preserve">
     <value>Use custom camera height</value>
@@ -385,9 +385,6 @@
   </data>
     <data name="NetRequired2" xml:space="preserve">
     <value>.NET Framework {0} or later required</value>
-  </data>
-    <data name="NewUpdateForGenLauncher" xml:space="preserve">
-    <value>New update {0} for GenLauncher is available to download!</value>
   </data>
     <data name="No" xml:space="preserve">
     <value>No</value>

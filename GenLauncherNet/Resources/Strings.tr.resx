@@ -386,9 +386,6 @@
     <data name="NetRequired2" xml:space="preserve">
     <value>.NET Framework {0} veya sonrası gereklidir.</value>
   </data>
-    <data name="NewUpdateForGenLauncher" xml:space="preserve">
-    <value>Yeni GenLauncher {0} güncel sürümü indirilmeye hazır!</value>
-  </data>
     <data name="No" xml:space="preserve">
     <value>Hayır</value>
   </data>

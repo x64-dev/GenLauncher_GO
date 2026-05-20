@@ -31,8 +31,6 @@ namespace GenLauncherNet
 
         public static List<string> ReposModsNames { get; private set; }
         public static VulkanData VulkanData { get; private set; }
-        public static string Version { private set; get; }
-        public static string DownloadLink { private set; get; }
 
         public static async Task InitData(bool connectionToGithub)
         {
@@ -111,9 +109,6 @@ namespace GenLauncherNet
             {
                 reposData = await client.ReadYaml<ReposModsData>();
             }
-
-            Version = reposData.LauncherVersion;
-            DownloadLink = reposData.DownloadLink;
 
             AdvData = reposData.AdvData;
 

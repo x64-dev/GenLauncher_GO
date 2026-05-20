@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
@@ -20,7 +21,13 @@ namespace GenLauncherNet
         public const string GenLauncherModsFolder = "GLM";
         public const string GenLauncherModsFolderOld = "GenLauncherModifications";
         public const string LauncherImageSubFolder = "LauncherImages";
-        public const string Version = "1.0.1.0";
+
+        public static string CurrentLauncherVersion =>
+            Assembly.GetExecutingAssembly()
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString()
+            ?? "Failed to retrieve";
+
         public const int LaunchesCountForUpdateAdverising = 100;
         public const string SteamFolderName = "ZH_Generals";
 
@@ -30,7 +37,6 @@ namespace GenLauncherNet
         public const string GenRepos =
             @"https://raw.githubusercontent.com/p0ls3r/GenLauncherModsData/master/ReposModificationDataGenerals3.yaml";
 
-        //public const string Version = "0.0.0.1 Test";
         public const string ModdedExeDownloadLink =
             @"https://raw.githubusercontent.com/p0ls3r/moddedExe/master/modded.exe";
 
@@ -116,7 +122,7 @@ namespace GenLauncherNet
             {
                 MessageBox.Show(String.Format(
                     LocalizedStrings.Instance["ErrorMsg"],
-                    e.Message, e.StackTrace, Version, @"https://discord.gg/fFGpudz5hV"));
+                    e.Message, e.StackTrace, CurrentLauncherVersion, @"https://discord.gg/fFGpudz5hV"));
             }
         }
 

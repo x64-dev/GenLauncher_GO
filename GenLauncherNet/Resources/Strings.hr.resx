@@ -383,9 +383,6 @@
     <data name="NetRequired2" xml:space="preserve">
     <value>Potreban je .NET Framework {0} ili novije</value>
   </data>
-    <data name="NewUpdateForGenLauncher" xml:space="preserve">
-    <value>Dostupno je novo ažuriranje {0} za GenLauncher!</value>
-  </data>
     <data name="No" xml:space="preserve">
     <value>Ne</value>
   </data>
