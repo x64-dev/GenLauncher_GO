@@ -3,23 +3,15 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Utility
 {
     public static class SymbolicLinkHandler
     {
-        [DllImport("kernel32.dll")]
-        static extern bool CreateSymbolicLink(string lpSymlinkFileName, string lpTargetFileName, SymbolicLink dwFlags);
-
         private static string startPath = Directory.GetCurrentDirectory();
 
-        enum SymbolicLink
-        {
-            File = 0,
-            Directory = 1
-        }
+        [DllImport("kernel32.dll")]
+        static extern bool CreateSymbolicLink(string lpSymlinkFileName, string lpTargetFileName, SymbolicLink dwFlags);
 
         public static void RemoveSymbLinkFile(FileInfo file)
         {
@@ -36,12 +28,14 @@ namespace GenLauncherNet
             }
         }
 
-        public static void CreateMirrorsFromFolder(string path, bool createLinksOnEmptyBigs, bool exceptExeAndDllsFiles = true)
+        public static void CreateMirrorsFromFolder(string path, bool createLinksOnEmptyBigs,
+            bool exceptExeAndDllsFiles = true)
         {
             CreateMirrorsFromFolder(path, string.Empty, createLinksOnEmptyBigs, exceptExeAndDllsFiles);
         }
 
-        public static void CreateMirrorsFromFolder(string sourceFolder, string targetFolder, bool createLinksOnEmptyBigs, bool exceptExeAndDllsFiles = true)
+        public static void CreateMirrorsFromFolder(string sourceFolder, string targetFolder,
+            bool createLinksOnEmptyBigs, bool exceptExeAndDllsFiles = true)
         {
             if (!string.IsNullOrEmpty(targetFolder) && !Directory.Exists(targetFolder))
             {
@@ -55,9 +49,10 @@ namespace GenLauncherNet
             if (exceptExeAndDllsFiles)
             {
                 exceptExtensions = GameLauncher.exceptExtensions;
-            }    
+            }
 
-            foreach (var file in modDirectoryInfo.GetFiles().Where(f => !exceptExtensions.Contains(Path.GetExtension(f.Name))))
+            foreach (var file in modDirectoryInfo.GetFiles()
+                         .Where(f => !exceptExtensions.Contains(Path.GetExtension(f.Name))))
             {
                 var sourceFile = file.FullName;
                 var targetFile = String.Empty;
@@ -108,10 +103,12 @@ namespace GenLauncherNet
 
             if (File.Exists(Path.ChangeExtension(targetFile, "big")))
             {
-                if (File.Exists(Path.ChangeExtension(targetFile, "big") + EntryPoint.GenLauncherReplaceSuffix) || !string.IsNullOrEmpty((new FileInfo(Path.ChangeExtension(targetFile, "big"))).LinkTarget))
+                if (File.Exists(Path.ChangeExtension(targetFile, "big") + EntryPoint.GenLauncherReplaceSuffix) ||
+                    !string.IsNullOrEmpty((new FileInfo(Path.ChangeExtension(targetFile, "big"))).LinkTarget))
                     File.Delete(Path.ChangeExtension(targetFile, "big"));
                 else
-                    File.Move(Path.ChangeExtension(targetFile, "big"), Path.ChangeExtension(targetFile, "big") + EntryPoint.GenLauncherReplaceSuffix);
+                    File.Move(Path.ChangeExtension(targetFile, "big"),
+                        Path.ChangeExtension(targetFile, "big") + EntryPoint.GenLauncherReplaceSuffix);
 
                 var info = new FileInfo(sourceFile);
 
@@ -130,7 +127,6 @@ namespace GenLauncherNet
                 if (createLink)
                     CreateSymbolicLink(Path.ChangeExtension(targetFile, "big"), sourceFile, SymbolicLink.File);
             }
-                
         }
 
         public static void CreateMirrorForNonBig(string sourceFile, string targetFile)
@@ -139,7 +135,7 @@ namespace GenLauncherNet
             {
                 try
                 {
-                    if(File.Exists(targetFile + EntryPoint.GenLauncherReplaceSuffix))
+                    if (File.Exists(targetFile + EntryPoint.GenLauncherReplaceSuffix))
                         File.Delete(targetFile + EntryPoint.GenLauncherReplaceSuffix);
 
                     File.Move(targetFile, targetFile + EntryPoint.GenLauncherReplaceSuffix);
@@ -151,6 +147,12 @@ namespace GenLauncherNet
             }
 
             CreateSymbolicLink(targetFile, sourceFile, SymbolicLink.File);
+        }
+
+        enum SymbolicLink
+        {
+            File = 0,
+            Directory = 1
         }
     }
 }

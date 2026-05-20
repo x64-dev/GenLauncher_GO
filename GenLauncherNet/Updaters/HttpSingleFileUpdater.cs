@@ -1,56 +1,51 @@
-﻿using SevenZipExtractor;
-using System;
-using System.Collections.Generic;
+﻿using System;
 using System.IO;
-using System.Linq;
-using System.Net;
 using System.Net.Http;
-using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
-using System.Security.Policy;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using GenLauncherNet.DataClasses;
+using GenLauncherNet.Utility;
+using SevenZipExtractor;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Updaters
 {
-    public class HttpSingleFileUpdater: IUpdater
+    public class HttpSingleFileUpdater : IUpdater
     {
-        public event Action<long?, long, double?, ModificationViewModel, string> ProgressChanged;
-        public event Action<ModificationViewModel, DownloadResult> Done;
-        public ModificationViewModel ModBoxData { get; private set; }
+        const int bufferSize = 8192;
+        const int connectionAttempts = 5;
+        byte[] _buffer = new byte[bufferSize];
+        long? _chunkDownloadSize;
+        Stream _contentStream;
+        int _currentAttempt = 0;
+        string _destinationFilePath;
+        string _downloadPath;
 
         string _downloadUrl;
-        string _destinationFilePath;
         bool _extractionRequers;
-        string _downloadPath;
         string _fileName;
-
-        TimerCallback timerCallback;
+        FileStream _fileStream;
+        HttpClient _httpClient;
+        bool _isMoreToRead = true;
+        bool _partDownload;
+        long _readCount = 0L;
+        HttpResponseMessage _response;
         Timer _timer;
+        long _timerReadCount = 0L;
+
+        long _totalBytesRead = 0L;
+        long? _totalDownloadSize;
 
         DownloadResult DownloadResult;
 
-        long _totalBytesRead = 0L;
-        long _readCount = 0L;
-        long _timerReadCount = 0L;
-        byte[] _buffer = new byte[bufferSize];
-        bool _isMoreToRead = true;
-        bool _partDownload;
-        HttpResponseMessage _response;
-        Stream _contentStream;
-        FileStream _fileStream;
-        long? _chunkDownloadSize;
-        long? _totalDownloadSize;
-        int _currentAttempt = 0;
-        HttpClient _httpClient;
-        
-        const int bufferSize = 8192;
-        const int connectionAttempts = 5;
+        TimerCallback timerCallback;
 
         public HttpSingleFileUpdater()
-        {            
+        {
         }
+
+        public event Action<long?, long, double?, ModificationViewModel, string> ProgressChanged;
+        public event Action<ModificationViewModel, DownloadResult> Done;
+        public ModificationViewModel ModBoxData { get; private set; }
 
         public DownloadReadiness GetDownloadReadiness()
         {
@@ -59,8 +54,8 @@ namespace GenLauncherNet
 
         public void SetModificationInfo(ModificationViewModel modification)
         {
-            ModBoxData = modification;                  
-        } 
+            ModBoxData = modification;
+        }
 
         public async Task StartDownloadModification()
         {
@@ -76,11 +71,12 @@ namespace GenLauncherNet
                 _downloadPath = GetTempCopyOfFolder();
                 _destinationFilePath = _downloadPath + "\\" + _fileName;
                 SetStartInfo();
-               
+
                 if (_partDownload)
                 {
                     await PartDownload();
-                } else
+                }
+                else
                 {
                     await FullDownload();
                 }
@@ -89,7 +85,7 @@ namespace GenLauncherNet
                 {
                     this.Dispose();
                     if (_extractionRequers)
-                    {                        
+                    {
                         await Task.Run(() => ExtractArchive());
                         DeleteTempFile();
                     }
@@ -98,6 +94,7 @@ namespace GenLauncherNet
                     DownloadResult.Canceled = false;
                     DownloadResult.Crashed = false;
                 }
+
                 Done(ModBoxData, DownloadResult);
             }
             catch (Exception e)
@@ -107,15 +104,17 @@ namespace GenLauncherNet
                 if (DownloadResult.TimedOut)
                 {
                     if (_currentAttempt >= connectionAttempts)
-                    {                        
+                    {
                         Done(ModBoxData, DownloadResult);
-                    } else
+                    }
+                    else
                     {
                         _currentAttempt++;
-                        ModBoxData.SetUIMessages("Connection timed out. Trying to reastablish connection... attempt: " + _currentAttempt);
+                        ModBoxData.SetUIMessages("Connection timed out. Trying to reastablish connection... attempt: " +
+                                                 _currentAttempt);
                         await StartDownloadModification();
                     }
-                }                
+                }
                 else
                 {
                     DownloadResult.Crashed = true;
@@ -128,6 +127,26 @@ namespace GenLauncherNet
                     Done(ModBoxData, DownloadResult);
                 }
             }
+        }
+
+        public void Dispose()
+        {
+            _httpClient?.Dispose();
+            _contentStream?.Dispose();
+            _fileStream?.Dispose();
+            _fileStream = null;
+            _timer?.Dispose();
+            _readCount = 0;
+        }
+
+        public void CancelDownload()
+        {
+            DownloadResult.Canceled = true;
+        }
+
+        public DownloadResult GetResult()
+        {
+            return DownloadResult;
         }
 
         private async Task PartDownload()
@@ -172,7 +191,8 @@ namespace GenLauncherNet
 
         private string GetTempCopyOfFolder()
         {
-            var tempFolderName = ModBoxData.LatestVersion.GetFolderName() + EntryPoint.GenLauncherVersionFolderCopySuffix;
+            var tempFolderName =
+                ModBoxData.LatestVersion.GetFolderName() + EntryPoint.GenLauncherVersionFolderCopySuffix;
 
             if (!Directory.Exists(tempFolderName))
                 Directory.CreateDirectory(tempFolderName);
@@ -190,10 +210,12 @@ namespace GenLauncherNet
             _response.EnsureSuccessStatusCode();
 
             if (_response.Content.Headers.ContentDisposition == null)
-                throw new Exception("Download link is incorrect, please contact modification creator and try again later.");
+                throw new Exception(
+                    "Download link is incorrect, please contact modification creator and try again later.");
 
             if (_response.Content.Headers.ContentDisposition.FileName != null)
-                _fileName = _response.Content.Headers.ContentDisposition.FileName.Replace("\"", String.Empty).Replace("\\", String.Empty);
+                _fileName = _response.Content.Headers.ContentDisposition.FileName.Replace("\"", String.Empty)
+                    .Replace("\\", String.Empty);
             else
                 _fileName = _response.Content.Headers.ContentDisposition.FileNameStar;
 
@@ -207,7 +229,8 @@ namespace GenLauncherNet
             if (extension == "zip" || extension == "rar" || extension == "7z")
                 _extractionRequers = true;
 
-            _fileStream = new FileStream(_destinationFilePath, FileMode.Append, FileAccess.Write, FileShare.None, bufferSize, true);
+            _fileStream = new FileStream(_destinationFilePath, FileMode.Append, FileAccess.Write, FileShare.None,
+                bufferSize, true);
         }
 
         private void SetStartInfo()
@@ -222,7 +245,7 @@ namespace GenLauncherNet
 
         private async Task DownloadFileFromHttpResponseMessage()
         {
-            _response.EnsureSuccessStatusCode();         
+            _response.EnsureSuccessStatusCode();
 
             if (!Directory.Exists(_downloadPath))
                 Directory.CreateDirectory(_downloadPath);
@@ -235,7 +258,7 @@ namespace GenLauncherNet
 
             _chunkDownloadSize = _response.Content.Headers.ContentLength;
 
-            _contentStream = await _response.Content.ReadAsStreamAsync();            
+            _contentStream = await _response.Content.ReadAsStreamAsync();
 
             await Task.Run(() => SetTimeoutTimer());
             await ProcessContentStream();
@@ -266,8 +289,7 @@ namespace GenLauncherNet
 
                 if (_readCount % 10 == 0)
                     TriggerProgressChanged();
-            }
-            while (_isMoreToRead);
+            } while (_isMoreToRead);
 
             if (DownloadResult.Canceled)
             {
@@ -277,7 +299,7 @@ namespace GenLauncherNet
                 return;
             }
 
-            TriggerProgressChanged();         
+            TriggerProgressChanged();
         }
 
         private void TriggerProgressChanged(string fileName = null)
@@ -302,7 +324,8 @@ namespace GenLauncherNet
         {
             using (var archiveFile = new ArchiveFile(_destinationFilePath))
             {
-                archiveFile.Extract(entry => {
+                archiveFile.Extract(entry =>
+                {
                     if (Path.GetExtension(entry.FileName).Replace(".", "") == "big")
                     {
                         return Path.Combine(_downloadPath + "\\" + Path.ChangeExtension(entry.FileName, "gib"));
@@ -321,7 +344,6 @@ namespace GenLauncherNet
             _timerReadCount = -1;
             timerCallback = new TimerCallback(Count);
             _timer = new Timer(timerCallback, num, 5000, 10000);
-            
         }
 
         public void Count(object obj)
@@ -334,26 +356,6 @@ namespace GenLauncherNet
             }
             else
                 _timerReadCount = _readCount;
-        }
-
-        public void Dispose()
-        {
-            _httpClient?.Dispose();
-            _contentStream?.Dispose();
-            _fileStream?.Dispose();
-            _fileStream = null;
-            _timer?.Dispose();
-            _readCount = 0;
-        }
-
-        public void CancelDownload()
-        {
-            DownloadResult.Canceled = true;
-        }
-
-        public DownloadResult GetResult()
-        {
-            return DownloadResult;
         }
     }
 }

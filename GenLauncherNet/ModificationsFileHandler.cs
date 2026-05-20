@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 using System.IO;
 using SevenZipExtractor;
 
@@ -38,9 +34,8 @@ namespace GenLauncherNet
 
                     File.Delete(fileWithTargetPath);
                 }
-                else
-                    if (string.Equals(ext, "big"))
-                        File.Move(fileWithTargetPath, Path.ChangeExtension(fileWithTargetPath, ".gib"));
+                else if (string.Equals(ext, "big"))
+                    File.Move(fileWithTargetPath, Path.ChangeExtension(fileWithTargetPath, ".gib"));
             }
         }
     }

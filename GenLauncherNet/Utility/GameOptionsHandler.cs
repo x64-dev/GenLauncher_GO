@@ -3,15 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
+using GenLauncherNet.DataClasses;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Utility
 {
     public class GameOptionsHandler
     {
-        public Dictionary<string, string> gameOptions { get; set; }
         private string optionsFilePath;
 
         public GameOptionsHandler()
@@ -19,18 +17,23 @@ namespace GenLauncherNet
             gameOptions = new Dictionary<string, string>();
 
             if (EntryPoint.SessionInfo.GameMode == Game.ZeroHour)
-                optionsFilePath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + "\\Command and Conquer Generals Zero Hour Data" + "/Options.ini";
+                optionsFilePath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
+                                  "\\Command and Conquer Generals Zero Hour Data" + "/Options.ini";
             else
-                optionsFilePath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + "\\Command and Conquer Generals Data" + "/Options.ini";
+                optionsFilePath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
+                                  "\\Command and Conquer Generals Data" + "/Options.ini";
 
             CheckGameOptionsFile();
             ReadOptions();
             ValidateOptions();
         }
 
+        public Dictionary<string, string> gameOptions { get; set; }
+
         public void SaveOptions()
         {
-            File.WriteAllLines(optionsFilePath, gameOptions.Select(t => t.Key + " =" + (t.Value[0] == ' ' ? t.Value : " " + t.Value)));
+            File.WriteAllLines(optionsFilePath,
+                gameOptions.Select(t => t.Key + " =" + (t.Value[0] == ' ' ? t.Value : " " + t.Value)));
         }
 
         public void ApplyDefaultGameOptions()
@@ -55,9 +58,11 @@ namespace GenLauncherNet
             var folderPath = string.Empty;
 
             if (EntryPoint.SessionInfo.GameMode == Game.ZeroHour)
-                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + "\\Command and Conquer Generals Zero Hour Data";
+                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
+                             "\\Command and Conquer Generals Zero Hour Data";
             else
-                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + "\\Command and Conquer Generals Data";
+                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
+                             "\\Command and Conquer Generals Data";
 
             if (!OptionsFileExists(folderPath))
                 ExtractOptions(folderPath);
@@ -75,7 +80,8 @@ namespace GenLauncherNet
 
         private void ExtractOptions(string folderPath)
         {
-            using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("GenLauncherNet.Options.options.ini"))
+            using (var resource = Assembly.GetExecutingAssembly()
+                       .GetManifestResourceStream("GenLauncherNet.Options.options.ini"))
             {
                 using (var file = new FileStream(folderPath + "/Options.ini", FileMode.Create, FileAccess.Write))
                 {

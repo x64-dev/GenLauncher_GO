@@ -1,10 +1,10 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Security.Cryptography;
+using GenLauncherNet.DataClasses;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Utility
 {
     public static class Unpacker
     {
@@ -27,7 +27,8 @@ namespace GenLauncherNet
 
             if (!File.Exists(filePath))
             {
-                using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("GenLauncherNet.Images." + fileName))
+                using (var resource = Assembly.GetExecutingAssembly()
+                           .GetManifestResourceStream("GenLauncherNet.Images." + fileName))
                 {
                     using (var file = new FileStream(filePath, FileMode.Create, FileAccess.Write))
                     {
@@ -43,7 +44,8 @@ namespace GenLauncherNet
 
             if (!File.Exists(fileName))
             {
-                using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("GenLauncherNet." + fileName))
+                using (var resource = Assembly.GetExecutingAssembly()
+                           .GetManifestResourceStream("GenLauncherNet." + fileName))
                 {
                     using (var file = new FileStream(fileName, FileMode.Create, FileAccess.Write))
                     {
@@ -57,7 +59,8 @@ namespace GenLauncherNet
         {
             if (File.Exists(folder + "\\" + filename))
             {
-                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("GenLauncherNet.Dlls." + folder + "." + filename))
+                using (Stream stream = Assembly.GetExecutingAssembly()
+                           .GetManifestResourceStream("GenLauncherNet.Dlls." + folder + "." + filename))
                 {
                     using (MD5 md5 = MD5.Create())
                     {
@@ -77,7 +80,8 @@ namespace GenLauncherNet
 
             if (!File.Exists(folder + "\\" + filename))
             {
-                using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("GenLauncherNet.Dlls." + folder + "." + filename))
+                using (var resource = Assembly.GetExecutingAssembly()
+                           .GetManifestResourceStream("GenLauncherNet.Dlls." + folder + "." + filename))
                 {
                     if (resource != null)
                     {

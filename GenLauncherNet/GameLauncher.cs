@@ -1,20 +1,23 @@
-﻿using GenLauncherNet;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using YamlDotNet.Core;
+using GenLauncherNet.DataClasses;
+using GenLauncherNet.Utility;
 
 namespace GenLauncherNet
 {
     public static class GameLauncher
     {
-        private static HashSet<string> customFileExtensions = new HashSet<string> {".w3d", ".dds", ".tga", ".ini", ".scb", ".wnd", ".csf", ".str" };
-        private static HashSet<string> extensionsToCheckHash = new HashSet<string> {".w3d", "big", "bik", ".dds", ".tga", ".ini", ".scb", ".wnd", ".csf", ".str", ".bik" };
+        private static HashSet<string> customFileExtensions = new HashSet<string>
+            { ".w3d", ".dds", ".tga", ".ini", ".scb", ".wnd", ".csf", ".str" };
+
+        private static HashSet<string> extensionsToCheckHash = new HashSet<string>
+            { ".w3d", "big", "bik", ".dds", ".tga", ".ini", ".scb", ".wnd", ".csf", ".str", ".bik" };
+
         public static HashSet<string> exceptExtensions = new HashSet<string> { ".exe", ".dll" };
 
         public async static Task<bool> PrepareGame(List<ModificationVersion> versions, bool DoCheck)
@@ -87,10 +90,11 @@ namespace GenLauncherNet
         {
             foreach (var info in filesInfo)
             {
-                if (exceptExtensions.Contains(Path.GetExtension(info.FileName).ToLower()) || String.IsNullOrEmpty(Path.GetExtension(info.FileName).ToLower()))
+                if (exceptExtensions.Contains(Path.GetExtension(info.FileName).ToLower()) ||
+                    String.IsNullOrEmpty(Path.GetExtension(info.FileName).ToLower()))
                     continue;
 
-                var createdFileName = String.Empty;                
+                var createdFileName = String.Empty;
 
                 if (File.Exists(info.FileName))
                     createdFileName = info.FileName;
@@ -101,10 +105,13 @@ namespace GenLauncherNet
                 if (string.IsNullOrEmpty(createdFileName))
                     return false;
 
-                if ((extensionsToCheckHash.Contains(Path.GetExtension(createdFileName).ToLower()) || BigHandler.IsBigArchive(createdFileName)) &&
-                    !String.Equals(MD5ChecksumCalculator.ComputeMD5Checksum(createdFileName), info.Hash, StringComparison.OrdinalIgnoreCase))
+                if ((extensionsToCheckHash.Contains(Path.GetExtension(createdFileName).ToLower()) ||
+                     BigHandler.IsBigArchive(createdFileName)) &&
+                    !String.Equals(MD5ChecksumCalculator.ComputeMD5Checksum(createdFileName), info.Hash,
+                        StringComparison.OrdinalIgnoreCase))
                     return false;
             }
+
             return true;
         }
 
@@ -114,28 +121,41 @@ namespace GenLauncherNet
 
         public static void RenameGameFilesToOriginalState()
         {
-            FilesHandler.ApplyActionsToGameFiles(SymbolicLinkHandler.RemoveSymbLinkFile, RemoveGenLauncherReplaceSuffixes);
+            FilesHandler.ApplyActionsToGameFiles(SymbolicLinkHandler.RemoveSymbLinkFile,
+                RemoveGenLauncherReplaceSuffixes);
         }
 
-        private static void PrepareGameFiles(List<ModificationVersion> versions, bool setCameraHeight, bool createLinksOnEmptyBigs = false)
+        private static void PrepareGameFiles(List<ModificationVersion> versions, bool setCameraHeight,
+            bool createLinksOnEmptyBigs = false)
         {
-            FilesHandler.ApplyActionsToGameFiles(RenameNonGameBigFile, RenameCustomFiles, SymbolicLinkHandler.RemoveSymbLinkFile);
+            FilesHandler.ApplyActionsToGameFiles(RenameNonGameBigFile, RenameCustomFiles,
+                SymbolicLinkHandler.RemoveSymbLinkFile);
 
             if (DataHandler.GetSelectedMod() == null)
             {
-                RemoveFileSuffix(Directory.GetCurrentDirectory() + "/Data/Scripts/MultiplayerScripts.scb.GLR", EntryPoint.GenLauncherReplaceSuffix);
-                RemoveFileSuffix(Directory.GetCurrentDirectory() + "/Data/Scripts/Scripts.ini.GLR", EntryPoint.GenLauncherReplaceSuffix);
-                RemoveFileSuffix(Directory.GetCurrentDirectory() + "/Data/Scripts/SkirmishScripts.scb.GLR", EntryPoint.GenLauncherReplaceSuffix);
+                RemoveFileSuffix(Directory.GetCurrentDirectory() + "/Data/Scripts/MultiplayerScripts.scb.GLR",
+                    EntryPoint.GenLauncherReplaceSuffix);
+                RemoveFileSuffix(Directory.GetCurrentDirectory() + "/Data/Scripts/Scripts.ini.GLR",
+                    EntryPoint.GenLauncherReplaceSuffix);
+                RemoveFileSuffix(Directory.GetCurrentDirectory() + "/Data/Scripts/SkirmishScripts.scb.GLR",
+                    EntryPoint.GenLauncherReplaceSuffix);
 
-                RemoveFileSuffix(Directory.GetCurrentDirectory() + "/" + EntryPoint.SteamFolderName + "/Data/Scripts/MultiplayerScripts.scb.GLR", EntryPoint.GenLauncherReplaceSuffix);
-                RemoveFileSuffix(Directory.GetCurrentDirectory() + "/" + EntryPoint.SteamFolderName + "/Data/Scripts/Scripts.ini.GLR", EntryPoint.GenLauncherReplaceSuffix);                
-                RemoveFileSuffix(Directory.GetCurrentDirectory() + "/" + EntryPoint.SteamFolderName + "/Data/Scripts/SkirmishScripts.scb.GLR", EntryPoint.GenLauncherReplaceSuffix);
+                RemoveFileSuffix(
+                    Directory.GetCurrentDirectory() + "/" + EntryPoint.SteamFolderName +
+                    "/Data/Scripts/MultiplayerScripts.scb.GLR", EntryPoint.GenLauncherReplaceSuffix);
+                RemoveFileSuffix(
+                    Directory.GetCurrentDirectory() + "/" + EntryPoint.SteamFolderName +
+                    "/Data/Scripts/Scripts.ini.GLR", EntryPoint.GenLauncherReplaceSuffix);
+                RemoveFileSuffix(
+                    Directory.GetCurrentDirectory() + "/" + EntryPoint.SteamFolderName +
+                    "/Data/Scripts/SkirmishScripts.scb.GLR", EntryPoint.GenLauncherReplaceSuffix);
             }
 
             if (setCameraHeight && EntryPoint.SessionInfo.GameMode == Game.ZeroHour)
                 SetCameraHeight(versions);
 
-            versions.ForEach(v => SymbolicLinkHandler.CreateMirrorsFromFolder(v.GetFolderName(), createLinksOnEmptyBigs));
+            versions.ForEach(v =>
+                SymbolicLinkHandler.CreateMirrorsFromFolder(v.GetFolderName(), createLinksOnEmptyBigs));
         }
 
         private static void RemoveGenLauncherReplaceSuffixes(FileInfo file)
@@ -154,7 +174,9 @@ namespace GenLauncherNet
 
         private static void RenameNonGameBigFile(FileInfo file)
         {
-            if (Path.GetExtension(file.FullName).Contains("big") && BigHandler.IsBigArchive(file.FullName) && !EntryPoint.GameFiles.Contains(file.Name.ToLower()) && !file.FullName.Contains(EntryPoint.SteamFolderName))
+            if (Path.GetExtension(file.FullName).Contains("big") && BigHandler.IsBigArchive(file.FullName) &&
+                !EntryPoint.GameFiles.Contains(file.Name.ToLower()) &&
+                !file.FullName.Contains(EntryPoint.SteamFolderName))
             {
                 ReplaceFile(file.FullName);
             }
@@ -162,13 +184,14 @@ namespace GenLauncherNet
 
         private static void RenameCustomFiles(FileInfo file)
         {
-            if (customFileExtensions.Contains(Path.GetExtension(file.FullName)) && !file.FullName.Contains(EntryPoint.GenLauncherModsFolder))
+            if (customFileExtensions.Contains(Path.GetExtension(file.FullName)) &&
+                !file.FullName.Contains(EntryPoint.GenLauncherModsFolder))
             {
                 // GO CHANGE: Don't rename anything inside our data folder
                 if (!file.FullName.Contains("GeneralsOnlineGameData"))
                 {
-					ReplaceFile(file.FullName);
-				}
+                    ReplaceFile(file.FullName);
+                }
             }
         }
 
@@ -266,26 +289,23 @@ namespace GenLauncherNet
 
             if (bIsGeneralsOnline)
             {
-				process = StartExe("generalsonlinezh.exe");
-			}
+                process = StartExe("generalsonlinezh.exe");
+            }
             else
             {
-				if (DataHandler.IsModdedExe() && File.Exists("modded.exe"))
-					process = StartExe("modded.exe");
-				else
-					process = StartExe("generals.exe");
-			}
-           
+                if (DataHandler.IsModdedExe() && File.Exists("modded.exe"))
+                    process = StartExe("modded.exe");
+                else
+                    process = StartExe("generals.exe");
+            }
+
 
             var exeRunning = true;
 
             if (DataHandler.UseVulkan)
                 process.PriorityClass = ProcessPriorityClass.High;
 
-            process.Exited += (sender, e1) =>
-            {
-                exeRunning = false;
-            };
+            process.Exited += (sender, e1) => { exeRunning = false; };
 
             var result = false;
             var secondsPassed = 0;
@@ -307,19 +327,16 @@ namespace GenLauncherNet
         private static void StartWBExe()
         {
             Process process;
-            
+
 
             if (File.Exists(EntryPoint.WorldBuilderExeName))
                 process = StartExe(EntryPoint.WorldBuilderExeName);
             else
                 process = StartExe("WorldBuilder.exe");
 
-            var exeRunning = true;            
+            var exeRunning = true;
 
-            process.Exited += (sender, e1) =>
-            {
-                exeRunning = false;
-            };
+            process.Exited += (sender, e1) => { exeRunning = false; };
 
             while (exeRunning)
             {
@@ -330,7 +347,7 @@ namespace GenLauncherNet
         private static Process StartExe(string exeName)
         {
             Process process;
-            
+
 
             var parameters = "";
 

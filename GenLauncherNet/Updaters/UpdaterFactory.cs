@@ -1,16 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using GenLauncherNet.DataClasses;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Updaters
 {
-    public class UpdaterFactory: IUpdaterFactory
+    public class UpdaterFactory : IUpdaterFactory
     {
         public UpdaterFactory()
         {
-                
         }
 
         public IUpdater CreateUpdater(ModificationViewModel modification, bool httpSingleFileDownload = false)

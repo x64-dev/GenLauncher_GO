@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Utility
 {
     public static class MD5ChecksumCalculator
     {

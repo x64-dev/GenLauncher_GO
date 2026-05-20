@@ -1,15 +1,11 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Threading.Tasks;
 using YamlDotNet.Serialization;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.HttpHandlers
 {
     public class GitHubYamlReader : IDisposable
     {
@@ -20,6 +16,11 @@ namespace GenLauncherNet
         public GitHubYamlReader(string xmlUrl)
         {
             _yamlURL = xmlUrl;
+        }
+
+        public void Dispose()
+        {
+            _httpClient?.Dispose();
         }
 
         public async Task<T> ReadYaml<T>()
@@ -64,10 +65,7 @@ namespace GenLauncherNet
 
                     totalBytesRead += bytesRead;
                     readCount += 1;
-
-
-                }
-                while (isMoreToRead);
+                } while (isMoreToRead);
 
                 memStream.Seek(0, SeekOrigin.Begin);
 
@@ -77,11 +75,6 @@ namespace GenLauncherNet
 
                 return reposData;
             }
-        }
-
-        public void Dispose()
-        {
-            _httpClient?.Dispose();
         }
     }
 }

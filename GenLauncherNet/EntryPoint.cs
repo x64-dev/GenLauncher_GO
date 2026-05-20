@@ -1,15 +1,14 @@
-﻿using GenLauncherNet.Utility;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using GenLauncherNet.DataClasses;
+using GenLauncherNet.Utility;
+using GenLauncherNet.Windows;
 using WPFLocalizeExtension.Engine;
 
 namespace GenLauncherNet
@@ -18,7 +17,6 @@ namespace GenLauncherNet
     {
         public const string LauncherFolder = @".GenLauncherFolder/";
         public const string ConfigName = @".GenLauncherFolder/GenLauncherCfg.yaml";
-        public static string ModsRepos;
         public const string GenLauncherModsFolder = "GLM";
         public const string GenLauncherModsFolderOld = "GenLauncherModifications";
         public const string LauncherImageSubFolder = "LauncherImages";
@@ -30,7 +28,7 @@ namespace GenLauncherNet
             @"https://raw.githubusercontent.com/p0ls3r/GenLauncherModsData/master/ReposModificationDataZH3.yaml";
 
         public const string GenRepos =
-           @"https://raw.githubusercontent.com/p0ls3r/GenLauncherModsData/master/ReposModificationDataGenerals3.yaml";
+            @"https://raw.githubusercontent.com/p0ls3r/GenLauncherModsData/master/ReposModificationDataGenerals3.yaml";
 
         //public const string Version = "0.0.0.1 Test";
         public const string ModdedExeDownloadLink =
@@ -48,11 +46,16 @@ namespace GenLauncherNet
         public const string GenLauncherVersionFolderCopySuffix = ".GLTC";
         public const string GenLauncherOriginalFileSuffix = ".GOF";
 
+        private const int SW_RESTORE = 9;
+        public static string ModsRepos;
+
         public static SessionInformation SessionInfo;
         public static ColorsInfo Colors;
         public static ColorsInfo DefaultColors;
 
         private static Mutex _mutex1;
+
+        public static HashSet<string> GameFiles = new HashSet<string>();
 
         [DllImport("kernel32.dll")]
         static extern bool CreateSymbolicLink(string lpSymlinkFileName, string lpTargetFileName, SymbolicLink dwFlags);
@@ -63,16 +66,6 @@ namespace GenLauncherNet
         [DllImport("user32.dll")]
         static extern bool ShowWindowAsync(HandleRef hWnd, int nCmdShow);
 
-        private const int SW_RESTORE = 9;
-
-        enum SymbolicLink
-        {
-            File = 0,
-            Directory = 1
-        }
-
-        public static HashSet<string> GameFiles = new HashSet<string>();
-
         [System.STAThreadAttribute()]
         public static void Main()
         {
@@ -81,10 +74,12 @@ namespace GenLauncherNet
                 if (File.Exists(LauncherFolder + "eng"))
                 {
                     LocalizeDictionary.Instance.Culture = new System.Globalization.CultureInfo("en-us");
-                } else
+                }
+                else
                 {
                     //LocalizeDictionary.Instance.Culture = new System.Globalization.CultureInfo("de");
-                    LocalizeDictionary.Instance.Culture = new System.Globalization.CultureInfo(System.Globalization.CultureInfo.InstalledUICulture.Name);
+                    LocalizeDictionary.Instance.Culture =
+                        new System.Globalization.CultureInfo(System.Globalization.CultureInfo.InstalledUICulture.Name);
                 }
 
                 if (!IsLauncherInGameFolder())
@@ -106,7 +101,7 @@ namespace GenLauncherNet
                 {
                     MoveExistingWindowOnTop();
                     return;
-                }                
+                }
 
                 var app = new App();
 
@@ -123,7 +118,7 @@ namespace GenLauncherNet
                     LocalizedStrings.Instance["ErrorMsg"],
                     e.Message, e.StackTrace, Version, @"https://discord.gg/fFGpudz5hV"));
             }
-        }   
+        }
 
         private static void ReturnGameFolderToOriginalState()
         {
@@ -155,7 +150,7 @@ namespace GenLauncherNet
             var windowHandle = proc.MainWindowHandle;
             ShowWindowAsync(new HandleRef(null, windowHandle), SW_RESTORE);
             SetForegroundWindow(windowHandle);
-        }        
+        }
 
         public static bool CanCreateSymbLink()
         {
@@ -199,13 +194,15 @@ namespace GenLauncherNet
         {
             if (File.Exists(filename))
                 File.Move(filename, filename + GenLauncherReplaceSuffix);
-        }        
+        }
 
         private static bool IsLauncherInGameFolder()
         {
             //TODO improve checking
             if (File.Exists("generals.exe") && File.Exists("BINKW32.DLL") &&
-                (File.Exists("WindowZH.big") || File.Exists("Window.big") || File.Exists("WindowZH.big" + GenLauncherReplaceSuffix) || File.Exists("Window.big" + GenLauncherReplaceSuffix)))
+                (File.Exists("WindowZH.big") || File.Exists("Window.big") ||
+                 File.Exists("WindowZH.big" + GenLauncherReplaceSuffix) ||
+                 File.Exists("Window.big" + GenLauncherReplaceSuffix)))
             {
                 return true;
             }
@@ -258,6 +255,12 @@ namespace GenLauncherNet
                     //TODO logger
                 }
             }
+        }
+
+        enum SymbolicLink
+        {
+            File = 0,
+            Directory = 1
         }
     }
 }

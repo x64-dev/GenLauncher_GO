@@ -1,11 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.DataClasses
 {
     public class ModificationFileInfo
     {
@@ -28,7 +24,8 @@ namespace GenLauncherNet
 
         public override bool Equals(object obj)
         {
-            if (obj is ModificationFileInfo modInfo && String.Equals(Hash, modInfo.Hash, StringComparison.OrdinalIgnoreCase))
+            if (obj is ModificationFileInfo modInfo &&
+                String.Equals(Hash, modInfo.Hash, StringComparison.OrdinalIgnoreCase))
             {
                 if (String.Equals(FileName, modInfo.FileName, StringComparison.OrdinalIgnoreCase))
                     return true;
@@ -39,7 +36,7 @@ namespace GenLauncherNet
                 if (String.Equals(filename1, filename2, StringComparison.OrdinalIgnoreCase))
                     return true;
             }
-                
+
             return false;
         }
 

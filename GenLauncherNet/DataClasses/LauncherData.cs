@@ -1,15 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Collections.Concurrent;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.DataClasses
 {
     //Class for keeping information needed for launcher
     public class LauncherData
     {
+        public List<GameModification> Addons = new List<GameModification>();
+        public bool FirstStart = true;
+
+        public List<GameModification> Modifications = new List<GameModification>();
+        public List<GameModification> Patches = new List<GameModification>();
+        public bool UseVulkan = false;
         public bool ModdedExe { get; set; } = true;
         public bool Windowed { get; set; } = true;
         public bool QuickStart { get; set; } = true;
@@ -22,12 +24,6 @@ namespace GenLauncherNet
 
         public bool AskBeforeCheck { get; set; } = true;
         public bool HideLauncherAfterGameStart { get; set; } = false;
-        public bool FirstStart = true;
-        public bool UseVulkan = false;
-
-        public List<GameModification> Modifications = new List<GameModification>();
-        public List<GameModification> Addons = new List<GameModification>();
-        public List<GameModification> Patches = new List<GameModification>();
 
         internal void AddOrUpdate(ModificationVersion modificationVersion)
         {
@@ -56,11 +52,11 @@ namespace GenLauncherNet
             switch (modificationVersion.ModificationType)
             {
                 case ModificationType.Mod:
-                    {
-                        DeleteModification(Modifications, modificationVersion);
-                        DeleteModification(Addons, modificationVersion);
-                        DeleteModification(Patches, modificationVersion);
-                    }
+                {
+                    DeleteModification(Modifications, modificationVersion);
+                    DeleteModification(Addons, modificationVersion);
+                    DeleteModification(Patches, modificationVersion);
+                }
                     break;
                 case ModificationType.Addon:
                     DeleteModification(Addons, modificationVersion);
@@ -74,7 +70,8 @@ namespace GenLauncherNet
             }
         }
 
-        private void AddOrUpdateModificationVersion(List<GameModification> modificationStorage, ModificationVersion modificationVersion)
+        private void AddOrUpdateModificationVersion(List<GameModification> modificationStorage,
+            ModificationVersion modificationVersion)
         {
             var modification = new GameModification(modificationVersion);
 
@@ -87,7 +84,8 @@ namespace GenLauncherNet
                 modificationStorage.Add(modification);
         }
 
-        private void DeleteModification(List<GameModification> modificationStorage, ModificationVersion modificationVersion)
+        private void DeleteModification(List<GameModification> modificationStorage,
+            ModificationVersion modificationVersion)
         {
             var modification = new GameModification(modificationVersion);
 
@@ -104,6 +102,5 @@ namespace GenLauncherNet
             else
                 return;
         }
-
     }
 }

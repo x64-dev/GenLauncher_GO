@@ -1,30 +1,19 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
-using System.Linq;
-using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Reflection;
-using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using GenLauncherNet.Windows;
-using WPFLocalizeExtension.Engine;
+using GenLauncherNet.DataClasses;
+using GenLauncherNet.Utility;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Windows
 {
     /// <summary>
-    /// Логика взаимодействия для InitWindow.xaml
+    ///     Логика взаимодействия для InitWindow.xaml
     /// </summary>
     public partial class InitWindow : Window
     {
@@ -43,7 +32,7 @@ namespace GenLauncherNet
 
             var connected = await PrepareLauncher();
             EntryPoint.SessionInfo.Connected = connected;
-            
+
             this.Hide();
             MainWindow mainWindow = new MainWindow();
             mainWindow.WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen;
@@ -52,13 +41,13 @@ namespace GenLauncherNet
         }
 
         public async Task<bool> PrepareLauncher()
-        {            
+        {
             await Task.Run(() => GameLauncher.RenameGameFilesToOriginalState());
 
             await Task.Run(() => EntryPoint.DeleteTempFolders(new DirectoryInfo(Directory.GetCurrentDirectory())));
             await Task.Run(() => DeleteOldGenLauncherFile());
 
-            SetSessionInfo();            
+            SetSessionInfo();
             SetColorsInfo();
             CheckForCustomVisualInfo();
             CheckForCustomBG();
@@ -205,7 +194,7 @@ namespace GenLauncherNet
             EntryPoint.GameFiles.Add("PatchINI.big".ToLower());
             EntryPoint.GameFiles.Add("PatchWindow.big".ToLower());
         }
-        
+
         private static void DeleteOldGenLauncherFile()
         {
             var ExutetableFileName = System.IO.Path.GetFileName(Process.GetCurrentProcess().MainModule.FileName);
@@ -226,14 +215,16 @@ namespace GenLauncherNet
         {
             if (EntryPoint.SessionInfo.GameMode == Game.ZeroHour)
             {
-                EntryPoint.DefaultColors = new ColorsInfo("#00e3ff", "DarkGray", "#7a7db0", "#baff0c", "#232977", "#090502",
+                EntryPoint.DefaultColors = new ColorsInfo("#00e3ff", "DarkGray", "#7a7db0", "#baff0c", "#232977",
+                    "#090502",
                     "#B3000000", "White", "#090502", "#F21d2057", "#F21d2057", "#2534ff");
                 EntryPoint.DefaultColors.GenLauncherBackgroundImage = new ImageBrush(
                     new BitmapImage(new Uri("pack://application:,,,/GenLauncher;component/Images/Background.png")));
             }
             else
             {
-                EntryPoint.DefaultColors = new ColorsInfo("#ffbb00", "DarkGray", "#ffbb00", "#ffbb00", "#e24c17", "#090502",
+                EntryPoint.DefaultColors = new ColorsInfo("#ffbb00", "DarkGray", "#ffbb00", "#ffbb00", "#e24c17",
+                    "#090502",
                     "#B3000000", "White", "#090502", "#5a210d", "#8a2e0d", "#e24c17");
                 EntryPoint.DefaultColors.GenLauncherBackgroundImage = new ImageBrush(
                     new BitmapImage(
@@ -300,10 +291,11 @@ namespace GenLauncherNet
                 var response = await client.GetAsync(EntryPoint.ModsRepos, HttpCompletionOption.ResponseContentRead);
                 response.EnsureSuccessStatusCode();
             }
-            catch 
+            catch
             {
                 return false;
             }
+
             return true;
         }
 

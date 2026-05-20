@@ -1,14 +1,28 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.DataClasses
 {
     //Information about latest version of modification, takes from github manifests
     public class ModificationReposVersion
     {
+        public ModificationReposVersion()
+        {
+        }
+
+        public ModificationReposVersion(string name, string version, string downloadLink = null,
+            string imageSource = null)
+        {
+            Name = name;
+            Version = version;
+            UIImageSourceLink = imageSource;
+            SimpleDownloadLink = downloadLink;
+        }
+
+        public ModificationReposVersion(string name)
+        {
+            Name = name;
+        }
+
         public ModificationType ModificationType { get; set; }
         public string Name { get; set; }
         public string Version { get; set; }
@@ -31,24 +45,6 @@ namespace GenLauncherNet
         public string SupportLink { get; set; }
 
         public ColorsInfoString ColorsInformation { get; set; }
-
-        public ModificationReposVersion()
-        {
-
-        }
-
-        public ModificationReposVersion(string name, string version, string downloadLink = null, string imageSource = null)
-        {
-            Name = name;
-            Version = version;
-            UIImageSourceLink = imageSource;
-            SimpleDownloadLink = downloadLink;
-        }
-
-        public ModificationReposVersion(string name)
-        {
-            Name = name;
-        }
 
 
         public override bool Equals(object obj)

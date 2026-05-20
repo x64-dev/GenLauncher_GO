@@ -2,13 +2,13 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
-using System.Linq;
+using GenLauncherNet.DataClasses;
+using GenLauncherNet.Utility;
 using WPFLocalizeExtension.Engine;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Windows
 {
     public partial class OptionsWindow : Window
     {
@@ -413,7 +413,8 @@ namespace GenLauncherNet
             {
                 TextureReductionLabel.Content = TextureReductionSlider.Value;
 
-                gameOptions["TextureReduction"] = InvertTextureReductionValue((int)TextureReductionSlider.Value).ToString();
+                gameOptions["TextureReduction"] =
+                    InvertTextureReductionValue((int)TextureReductionSlider.Value).ToString();
             }
         }
 
@@ -561,15 +562,18 @@ namespace GenLauncherNet
         {
             LocalizeDictionary.Instance.Culture = new System.Globalization.CultureInfo("en-us");
             LocalizedStrings.Instance.SetCulture("en-us");
-            using (File.Create(EntryPoint.LauncherFolder + "eng")) { }
+            using (File.Create(EntryPoint.LauncherFolder + "eng"))
+            {
+            }
         }
 
         private void Local_Click(object sender, RoutedEventArgs e)
         {
-            LocalizeDictionary.Instance.Culture = new System.Globalization.CultureInfo(System.Globalization.CultureInfo.InstalledUICulture.Name);
+            LocalizeDictionary.Instance.Culture =
+                new System.Globalization.CultureInfo(System.Globalization.CultureInfo.InstalledUICulture.Name);
             LocalizedStrings.Instance.SetCulture(System.Globalization.CultureInfo.InstalledUICulture.Name);
             if (File.Exists(EntryPoint.LauncherFolder + "eng"))
-            File.Delete(EntryPoint.LauncherFolder + "eng");
+                File.Delete(EntryPoint.LauncherFolder + "eng");
         }
     }
 }

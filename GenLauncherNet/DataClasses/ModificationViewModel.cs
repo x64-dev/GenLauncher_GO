@@ -1,21 +1,28 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
+using GenLauncherNet.Updaters;
+using GenLauncherNet.Utility;
+using GenLauncherNet.WPFElements;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.DataClasses
 {
     public class ModificationViewModel : UserControl
     {
+        private int imageIndex = -1;
+
+        public ModificationViewModel(GameModification modification)
+        {
+            ContainerModification = modification;
+
+            UpdataContainerData();
+        }
+
         public GameModification ContainerModification { get; private set; }
 
         public ModificationVersion LatestVersion { get; private set; }
@@ -33,31 +40,25 @@ namespace GenLauncherNet
 
         public bool LocalMod { get; set; }
 
-        private int imageIndex = -1;
-
-        public ModificationViewModel(GameModification modification)
-        {
-            ContainerModification = modification;
-
-            UpdataContainerData();
-        }
-
         public void UpdataContainerData()
         {
             NameInfo = ContainerModification.Name;
 
-            if (ContainerModification.ModificationVersions != null && ContainerModification.ModificationVersions.Count > 0)
+            if (ContainerModification.ModificationVersions != null &&
+                ContainerModification.ModificationVersions.Count > 0)
             {
                 var ContainerVersions = ContainerModification.ModificationVersions.OrderBy(m => m);
 
                 if (ContainerModification.ModificationType == ModificationType.Mod)
                 {
-                    LocalMod = !ContainerModification.ModificationVersions.Where(v => !string.IsNullOrEmpty(v.S3BucketName) || !string.IsNullOrEmpty(v.SimpleDownloadLink) || !string.IsNullOrEmpty(v.S3FolderName)).Any();
+                    LocalMod = !ContainerModification.ModificationVersions.Where(v =>
+                        !string.IsNullOrEmpty(v.S3BucketName) || !string.IsNullOrEmpty(v.SimpleDownloadLink) ||
+                        !string.IsNullOrEmpty(v.S3FolderName)).Any();
                 }
 
                 SelectedVersion = GetSelectedVersion();
                 if (SelectedVersion != null)
-                  SelectedVersion.IsSelected = true;
+                    SelectedVersion.IsSelected = true;
 
                 LatestVersion = ContainerVersions.Last();
 
@@ -65,14 +66,14 @@ namespace GenLauncherNet
                 {
                     LatestVersionInfo = LatestVersion.Version;
                     if (_GridControls != null && _GridControls._VersionTextBlock != null)
-                        _GridControls._VersionTextBlock.Text = LatestVersionInfo;                    
+                        _GridControls._VersionTextBlock.Text = LatestVersionInfo;
                 }
                 else
-                {                                 
+                {
                     LatestVersionInfo = LocalizedStrings.Instance["LatestVersion"] + LatestVersion.Version;
                     if (_GridControls != null && _GridControls._VersionTextBlock != null)
                         _GridControls._VersionTextBlock.Text = LatestVersionInfo;
-                }                    
+                }
             }
         }
 
@@ -95,12 +96,15 @@ namespace GenLauncherNet
                 var imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder, "uam.jpg");
                 if (LocalMod)
                 {
-                    if (File.Exists(System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, ContainerModification.Name, LatestVersion.Version)))
-                        imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, ContainerModification.Name, LatestVersion.Version);
+                    if (File.Exists(System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder,
+                            ContainerModification.Name, LatestVersion.Version)))
+                        imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder,
+                            EntryPoint.LauncherImageSubFolder, ContainerModification.Name, LatestVersion.Version);
                 }
                 else
                 {
-                    imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, ContainerModification.Name, LatestVersion.Version);
+                    imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder,
+                        ContainerModification.Name, LatestVersion.Version);
                 }
 
                 if (!File.Exists(imageFileName))
@@ -122,7 +126,8 @@ namespace GenLauncherNet
             {
                 var folderName = ContainerModification.Name.Trim(System.IO.Path.GetInvalidFileNameChars());
 
-                var dirInfo = new DirectoryInfo(System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, folderName));
+                var dirInfo = new DirectoryInfo(System.IO.Path.Combine(EntryPoint.LauncherFolder,
+                    EntryPoint.LauncherImageSubFolder, folderName));
 
                 var filesCount = dirInfo.GetFiles().Length;
 
@@ -138,7 +143,8 @@ namespace GenLauncherNet
                         imageIndex = rand.Next(0, filesCount / 2);
                 }
 
-                var imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, folderName, imageIndex.ToString());
+                var imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder,
+                    folderName, imageIndex.ToString());
 
                 SetImage(imageFileName);
             }
@@ -151,12 +157,15 @@ namespace GenLauncherNet
                 var imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder, "uam.jpg");
                 if (LocalMod)
                 {
-                    if (File.Exists(System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, ContainerModification.Name, LatestVersion.Version)))
-                        imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, ContainerModification.Name, LatestVersion.Version);
+                    if (File.Exists(System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder,
+                            ContainerModification.Name, LatestVersion.Version)))
+                        imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder,
+                            EntryPoint.LauncherImageSubFolder, ContainerModification.Name, LatestVersion.Version);
                 }
                 else
                 {
-                    imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, ContainerModification.Name, LatestVersion.Version);
+                    imageFileName = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder,
+                        ContainerModification.Name, LatestVersion.Version);
                 }
 
                 if (!File.Exists(imageFileName))
@@ -197,6 +206,7 @@ namespace GenLauncherNet
                 }
             }
         }
+
         public void CancelDownload()
         {
             if (Downloader != null)
@@ -211,6 +221,7 @@ namespace GenLauncherNet
                     ReadyToRun = true;
                 }
             }
+
             SetUnactiveProgressBar();
         }
 
@@ -311,7 +322,6 @@ namespace GenLauncherNet
                     _GridControls._ImageBorder.BorderBrush = EntryPoint.Colors.GenLauncherInactiveBorder;
                 }
             }
-
         }
 
         public void SetUnactiveProgressBar()
@@ -328,7 +338,8 @@ namespace GenLauncherNet
         {
             if (_GridControls != null && _GridControls._ProgressBar != null)
             {
-                this._GridControls._ProgressBar.Background = new SolidColorBrush(EntryPoint.Colors.GenLauncherButtonSelectionColor);
+                this._GridControls._ProgressBar.Background =
+                    new SolidColorBrush(EntryPoint.Colors.GenLauncherButtonSelectionColor);
                 this._GridControls._ProgressBar.BorderBrush = EntryPoint.Colors.GenLauncherBorderColor;
                 this._GridControls._InfoTextBlock.Foreground = EntryPoint.Colors.GenLauncherDownloadTextColor;
                 if (ContainerModification.ModificationType == ModificationType.Mod)
@@ -344,7 +355,8 @@ namespace GenLauncherNet
             _GridControls._UpdateButton.Refresh();
             UpdateUIelements();
 
-            if (LatestVersion != null && (LatestVersion.ModificationType == ModificationType.Mod || LatestVersion.ModificationType == ModificationType.Advertising))
+            if (LatestVersion != null && (LatestVersion.ModificationType == ModificationType.Mod ||
+                                          LatestVersion.ModificationType == ModificationType.Advertising))
                 SetBlackWhiteImage();
 
             if (ContainerModification.IsSelected)
@@ -370,7 +382,7 @@ namespace GenLauncherNet
                 {
                     this._GridControls._UpdateButton.Content = "Donation Alerts";
                     if (String.IsNullOrEmpty(ContainerModification.SimpleDownloadLink))
-                            this._GridControls._UpdateButton.Visibility = Visibility.Hidden;
+                        this._GridControls._UpdateButton.Visibility = Visibility.Hidden;
 
                     this._GridControls._ChangeLogButton.Content = "Boosty.to";
                     this._GridControls._NetworkInfo.Content = "My Youtube (Ru)";
@@ -476,12 +488,14 @@ namespace GenLauncherNet
         {
             if (ContainerModification.ModificationVersions.Count > 0)
             {
-                var sv = ContainerModification.ModificationVersions.Where(m => m.Installed).Where(m => m.IsSelected).FirstOrDefault();
+                var sv = ContainerModification.ModificationVersions.Where(m => m.Installed).Where(m => m.IsSelected)
+                    .FirstOrDefault();
 
                 if (sv != null)
                     return sv;
 
-                sv = ContainerModification.ModificationVersions.Where(m => m.Installed).OrderBy(m => m).FirstOrDefault();
+                sv = ContainerModification.ModificationVersions.Where(m => m.Installed).OrderBy(m => m)
+                    .FirstOrDefault();
 
                 if (sv != null)
                     return sv;

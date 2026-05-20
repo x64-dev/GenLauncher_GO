@@ -3,24 +3,17 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Text;
 using System.Threading.Tasks;
-using YamlDotNet;
+using GenLauncherNet.DataClasses;
+using GenLauncherNet.HttpHandlers;
 
 namespace GenLauncherNet
 {
     //Class responsible to work with launcher Data
     class DataHandler
     {
-        //TODO regions
-
-        public static List<string> ReposModsNames { get; private set; }
-        public static VulkanData VulkanData { get; private set; }
-
         private static bool connected;
         private static LauncherData Data;
-        public static string Version { private set; get; }
-        public static string DownloadLink { private set; get; }
         private static GitHubMainDataReader gitHubMainDataReader;
         private static Dictionary<ModificationReposVersion, ModAddonsAndPatches> MofificationsAndAddons;
         private static string startPath = Directory.GetCurrentDirectory();
@@ -34,6 +27,12 @@ namespace GenLauncherNet
         private static ModificationReposVersion Advertising;
 
         private static HttpClient LogoDownloader = new HttpClient();
+        //TODO regions
+
+        public static List<string> ReposModsNames { get; private set; }
+        public static VulkanData VulkanData { get; private set; }
+        public static string Version { private set; get; }
+        public static string DownloadLink { private set; get; }
 
         public static async Task InitData(bool connectionToGithub)
         {
@@ -141,6 +140,74 @@ namespace GenLauncherNet
             }
         }
 
+        internal static void AddModModification(ModificationVersion modification)
+        {
+            Data.AddOrUpdate(modification);
+        }
+
+        internal static void UnselectAllModifications()
+        {
+            foreach (var mod in Data.Modifications)
+                mod.IsSelected = false;
+        }
+
+        internal static async Task<ModificationVersion> DownloadModificationDataFromRepos(string name)
+        {
+            var kvp = await gitHubMainDataReader.DownloadModDataByName(name);
+            if (!MofificationsAndAddons.ContainsKey(kvp.Key))
+                MofificationsAndAddons.Add(kvp.Key, kvp.Value);
+
+            await DownloadImages(kvp.Key);
+            AddDownloadedModificationData(kvp.Key);
+            return new ModificationVersion(kvp.Key);
+        }
+
+        private static void AddDownloadedModificationData(ModificationReposVersion reposVersion)
+        {
+            Data.AddOrUpdate(new ModificationVersion(reposVersion));
+            downloadedReposContent.Add(new ModificationVersion(reposVersion));
+        }
+
+        internal static List<GameModification> GetMods()
+        {
+            return Data.Modifications;
+        }
+
+        private static async Task DownloadImageIfItsNotExist(string path, string fileName, string link)
+        {
+            try
+            {
+                if (!Directory.Exists(path))
+                    Directory.CreateDirectory(path);
+
+                if (!File.Exists(Path.Combine(path, fileName)))
+                    using (var stream = await LogoDownloader.GetStreamAsync(link))
+                    {
+                        using (var fileStream = new FileStream(Path.Combine(path, fileName), FileMode.CreateNew))
+                        {
+                            await stream.CopyToAsync(fileStream);
+                        }
+                    }
+            }
+            catch
+            {
+            }
+        }
+
+        private static async Task DownloadImages(ModificationReposVersion mod)
+        {
+            if (!String.IsNullOrEmpty(mod.UIImageSourceLink))
+                await DownloadImageIfItsNotExist(
+                    Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, mod.Name), mod.Version,
+                    mod.UIImageSourceLink);
+
+            if (mod.ColorsInformation != null &&
+                !String.IsNullOrEmpty(mod.ColorsInformation.GenLauncherBackgroundImageLink))
+                await DownloadImageIfItsNotExist(
+                    Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, mod.Name),
+                    mod.Version + "bg", mod.ColorsInformation.GenLauncherBackgroundImageLink);
+        }
+
         #region SettingsData
 
         internal static void SetAskBeforeCheck(bool ask)
@@ -196,7 +263,7 @@ namespace GenLauncherNet
         public static void SetModdedExeStatus(bool status)
         {
             Data.ModdedExe = status;
-        }        
+        }
 
         public static bool IsWindowed()
         {
@@ -232,6 +299,7 @@ namespace GenLauncherNet
         {
             return Data.AutoDeleteOldVersions;
         }
+
         #endregion
 
         #region DataGetters
@@ -295,11 +363,11 @@ namespace GenLauncherNet
         {
             /*if (GetSelectedMod() != null)
             {*/
-                return GetPatchesForSelectedMod()
-                    .Where(m => m.IsSelected)
-                    .SelectMany(m => m.ModificationVersions)
-                    .Where(m => m.IsSelected)
-                    .FirstOrDefault();
+            return GetPatchesForSelectedMod()
+                .Where(m => m.IsSelected)
+                .SelectMany(m => m.ModificationVersions)
+                .Where(m => m.IsSelected)
+                .FirstOrDefault();
             //}
 
             //return null;
@@ -316,11 +384,13 @@ namespace GenLauncherNet
 
             if (selectedMod != null)
             {
-                return Data.Patches.Where(m => String.Equals(m.DependenceName, selectedMod.Name, StringComparison.OrdinalIgnoreCase))
+                return Data.Patches.Where(m =>
+                        String.Equals(m.DependenceName, selectedMod.Name, StringComparison.OrdinalIgnoreCase))
                     .ToList();
             }
             else
-                return Data.Patches.Where(m => String.Equals(m.DependenceName, "Original game", StringComparison.OrdinalIgnoreCase))
+                return Data.Patches.Where(m =>
+                        String.Equals(m.DependenceName, "Original game", StringComparison.OrdinalIgnoreCase))
                     .ToList();
         }
 
@@ -329,12 +399,16 @@ namespace GenLauncherNet
             var selectedMod = GetSelectedMod();
 
             if (selectedMod != null)
-                return Data.Addons.Where(m => String.Equals(m.DependenceName, selectedMod.Name, StringComparison.OrdinalIgnoreCase))
-                    .Union(Data.Addons.Where(m=> String.Equals(m.DependenceName, GetSelectedPatch()?.Name, StringComparison.OrdinalIgnoreCase)))
+                return Data.Addons.Where(m =>
+                        String.Equals(m.DependenceName, selectedMod.Name, StringComparison.OrdinalIgnoreCase))
+                    .Union(Data.Addons.Where(m =>
+                        String.Equals(m.DependenceName, GetSelectedPatch()?.Name, StringComparison.OrdinalIgnoreCase)))
                     .ToList();
             else
-                return Data.Addons.Where(m => String.Equals(m.DependenceName, "Original game", StringComparison.OrdinalIgnoreCase))
-                    .Union(Data.Addons.Where(m => String.Equals(m.DependenceName, GetSelectedPatch()?.Name, StringComparison.OrdinalIgnoreCase)))
+                return Data.Addons.Where(m =>
+                        String.Equals(m.DependenceName, "Original game", StringComparison.OrdinalIgnoreCase))
+                    .Union(Data.Addons.Where(m =>
+                        String.Equals(m.DependenceName, GetSelectedPatch()?.Name, StringComparison.OrdinalIgnoreCase)))
                     .ToList();
         }
 
@@ -349,13 +423,14 @@ namespace GenLauncherNet
             var selectedMod = GetSelectedMod();
             /*if (selectedMod != null)
             {*/
-                return GetAddonsForSelectedMod()
+            return GetAddonsForSelectedMod()
+                .Where(m => m.IsSelected)
+                .SelectMany(m => m.ModificationVersions.Where(t => t.IsSelected))
+                .Union(Data.Addons.Where(m =>
+                        String.Equals(m.DependenceName, GetSelectedPatch()?.Name, StringComparison.OrdinalIgnoreCase))
                     .Where(m => m.IsSelected)
-                    .SelectMany(m => m.ModificationVersions.Where(t => t.IsSelected))
-                    .Union(Data.Addons.Where(m => String.Equals(m.DependenceName, GetSelectedPatch()?.Name, StringComparison.OrdinalIgnoreCase))
-                      .Where(m => m.IsSelected)
-                      .SelectMany(m => m.ModificationVersions.Where(t => t.IsSelected)))
-                    .ToList();
+                    .SelectMany(m => m.ModificationVersions.Where(t => t.IsSelected)))
+                .ToList();
             /*}
 
             return result;*/
@@ -374,60 +449,29 @@ namespace GenLauncherNet
         public static List<ModificationVersion> GetAllModsVersionsList()
         {
             return Data.Modifications
-               .Select(m => m.ModificationVersions)
-               .SelectMany(m => m)
-               .ToList();
+                .Select(m => m.ModificationVersions)
+                .SelectMany(m => m)
+                .ToList();
         }
 
         public static List<ModificationVersion> GetAddonVersionsForModList(string modName)
         {
             return Data.Addons.Where(m => String.Equals(m.DependenceName, modName, StringComparison.OrdinalIgnoreCase))
                 .SelectMany(m => m.ModificationVersions)
-                .Union(Data.Addons.Where(m => String.Equals(m.DependenceName, GetSelectedPatchVersion()?.Name, StringComparison.OrdinalIgnoreCase)).SelectMany(m => m.ModificationVersions))
+                .Union(Data.Addons
+                    .Where(m => String.Equals(m.DependenceName, GetSelectedPatchVersion()?.Name,
+                        StringComparison.OrdinalIgnoreCase)).SelectMany(m => m.ModificationVersions))
                 .ToList();
         }
 
         public static List<ModificationVersion> GetPatchVersionsForModList(string modName)
         {
             return Data.Patches.Where(m => String.Equals(m.DependenceName, modName, StringComparison.OrdinalIgnoreCase))
-               .SelectMany(m => m.ModificationVersions)
-               .ToList();
+                .SelectMany(m => m.ModificationVersions)
+                .ToList();
         }
 
         #endregion
-
-        internal static void AddModModification(ModificationVersion modification)
-        {
-            Data.AddOrUpdate(modification);
-        }
-
-        internal static void UnselectAllModifications()
-        {
-            foreach (var mod in Data.Modifications)
-                mod.IsSelected = false;
-        }
-
-        internal static async Task<ModificationVersion> DownloadModificationDataFromRepos(string name)
-        {
-            var kvp = await gitHubMainDataReader.DownloadModDataByName(name);
-            if (!MofificationsAndAddons.ContainsKey(kvp.Key))
-                MofificationsAndAddons.Add(kvp.Key, kvp.Value);
-
-            await DownloadImages(kvp.Key);
-            AddDownloadedModificationData(kvp.Key);
-            return new ModificationVersion(kvp.Key);
-        }
-
-        private static void AddDownloadedModificationData(ModificationReposVersion reposVersion)
-        {
-            Data.AddOrUpdate(new ModificationVersion(reposVersion));
-            downloadedReposContent.Add(new ModificationVersion(reposVersion));
-        }
-
-        internal static List<GameModification> GetMods()
-        {
-            return Data.Modifications;
-        }
 
         #region UpdateData
 
@@ -456,16 +500,24 @@ namespace GenLauncherNet
             switch (modificationVersion.ModificationType)
             {
                 case ModificationType.Mod:
-                    Directory.Delete(EntryPoint.GenLauncherModsFolder + '/' + modificationVersion.Name + '/' + modificationVersion.Version, true);
+                    Directory.Delete(
+                        EntryPoint.GenLauncherModsFolder + '/' + modificationVersion.Name + '/' +
+                        modificationVersion.Version, true);
                     break;
                 case ModificationType.Addon:
                     if (String.IsNullOrEmpty(modificationVersion.DependenceName))
                         return;
                     else
-                        Directory.Delete(EntryPoint.GenLauncherModsFolder + '/' + modificationVersion.DependenceName + '/' + EntryPoint.AddonsFolderName + '/' + modificationVersion.Name + '/' + modificationVersion.Version, true);
+                        Directory.Delete(
+                            EntryPoint.GenLauncherModsFolder + '/' + modificationVersion.DependenceName + '/' +
+                            EntryPoint.AddonsFolderName + '/' + modificationVersion.Name + '/' +
+                            modificationVersion.Version, true);
                     break;
                 case ModificationType.Patch:
-                    Directory.Delete(EntryPoint.GenLauncherModsFolder + '/' + modificationVersion.DependenceName + '/' + EntryPoint.PatchesFolderName + '/' + modificationVersion.Name + '/' + modificationVersion.Version, true);
+                    Directory.Delete(
+                        EntryPoint.GenLauncherModsFolder + '/' + modificationVersion.DependenceName + '/' +
+                        EntryPoint.PatchesFolderName + '/' + modificationVersion.Name + '/' +
+                        modificationVersion.Version, true);
                     break;
                 case ModificationType.Advertising:
                     Data.Delete(modificationVersion);
@@ -542,7 +594,8 @@ namespace GenLauncherNet
                 }
 
                 //Adding modification versions
-                if (ModFolderContainsFiles(subDirectory) && !subDirectory.Name.Contains(EntryPoint.GenLauncherVersionFolderCopySuffix))
+                if (ModFolderContainsFiles(subDirectory) &&
+                    !subDirectory.Name.Contains(EntryPoint.GenLauncherVersionFolderCopySuffix))
                 {
                     var modVersion = new ModificationVersion();
                     modVersion.Name = directory.Name;
@@ -554,11 +607,13 @@ namespace GenLauncherNet
             }
         }
 
-        private static void CheckSubDirectoryForAddonsVersions(DirectoryInfo directory, string dependency, ModificationType type)
+        private static void CheckSubDirectoryForAddonsVersions(DirectoryInfo directory, string dependency,
+            ModificationType type)
         {
             foreach (var subDirectory in directory.GetDirectories())
             {
-                if (ModFolderContainsFiles(subDirectory) && !subDirectory.Name.Contains(EntryPoint.GenLauncherVersionFolderCopySuffix))
+                if (ModFolderContainsFiles(subDirectory) &&
+                    !subDirectory.Name.Contains(EntryPoint.GenLauncherVersionFolderCopySuffix))
                 {
                     var addonVersion = new ModificationVersion();
 
@@ -581,8 +636,10 @@ namespace GenLauncherNet
             {
                 //Checking existing in data mod
                 if (!Directory.Exists(EntryPoint.GenLauncherModsFolder + "\\" + modVersion.Name)
-                    || !Directory.Exists(EntryPoint.GenLauncherModsFolder + "\\" + modVersion.Name + "\\" + modVersion.Version)
-                    || !ModFolderContainsFiles(new DirectoryInfo(EntryPoint.GenLauncherModsFolder + "\\" + modVersion.Name + "\\" + modVersion.Version)))
+                    || !Directory.Exists(EntryPoint.GenLauncherModsFolder + "\\" + modVersion.Name + "\\" +
+                                         modVersion.Version)
+                    || !ModFolderContainsFiles(new DirectoryInfo(EntryPoint.GenLauncherModsFolder + "\\" +
+                                                                 modVersion.Name + "\\" + modVersion.Version)))
                 {
                     if (downloadedReposContent.Contains(modVersion))
                         modVersion.Installed = false;
@@ -609,10 +666,17 @@ namespace GenLauncherNet
         private static void CheckAddonExistence(ModificationVersion modificationVersion, string folderName)
         {
             if (!Directory.Exists(EntryPoint.GenLauncherModsFolder + "\\" + modificationVersion.DependenceName)
-                        || !Directory.Exists(EntryPoint.GenLauncherModsFolder + "\\" + modificationVersion.DependenceName + "\\" + folderName)
-                        || !Directory.Exists(EntryPoint.GenLauncherModsFolder + "\\" + modificationVersion.DependenceName + "\\" + folderName + "\\" + modificationVersion.Name)
-                        || !Directory.Exists(EntryPoint.GenLauncherModsFolder + "\\" + modificationVersion.DependenceName + "\\" + folderName + "\\" + modificationVersion.Name + "\\" + modificationVersion.Version)
-                        || !ModFolderContainsFiles(new DirectoryInfo(EntryPoint.GenLauncherModsFolder + "\\" + modificationVersion.DependenceName + "\\" + folderName + "\\" + modificationVersion.Name + "\\" + modificationVersion.Version)))
+                || !Directory.Exists(EntryPoint.GenLauncherModsFolder + "\\" + modificationVersion.DependenceName +
+                                     "\\" + folderName)
+                || !Directory.Exists(EntryPoint.GenLauncherModsFolder + "\\" + modificationVersion.DependenceName +
+                                     "\\" + folderName + "\\" + modificationVersion.Name)
+                || !Directory.Exists(EntryPoint.GenLauncherModsFolder + "\\" + modificationVersion.DependenceName +
+                                     "\\" + folderName + "\\" + modificationVersion.Name + "\\" +
+                                     modificationVersion.Version)
+                || !ModFolderContainsFiles(new DirectoryInfo(EntryPoint.GenLauncherModsFolder + "\\" +
+                                                             modificationVersion.DependenceName + "\\" + folderName +
+                                                             "\\" + modificationVersion.Name + "\\" +
+                                                             modificationVersion.Version)))
             {
                 if (downloadedReposContent.Contains(modificationVersion))
                     modificationVersion.Installed = false;
@@ -650,7 +714,7 @@ namespace GenLauncherNet
             }
 
             return false;
-        }        
+        }
 
         private static async Task DownloadVulkanData(string vulkanLink)
         {
@@ -660,10 +724,9 @@ namespace GenLauncherNet
                 {
                     VulkanData = await client.ReadYaml<VulkanData>();
                 }
-            } 
+            }
             catch
             {
-
             }
         }
 
@@ -677,7 +740,8 @@ namespace GenLauncherNet
 
             if (Directory.Exists(folderName))
             {
-                var dirInfo = new DirectoryInfo(Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, folderName));
+                var dirInfo = new DirectoryInfo(Path.Combine(EntryPoint.LauncherFolder,
+                    EntryPoint.LauncherImageSubFolder, folderName));
                 var filesCount = dirInfo.GetFiles().Length;
 
                 if (filesCount != advData.ImagesData.Count)
@@ -697,45 +761,17 @@ namespace GenLauncherNet
             var i = 0;
             foreach (var imageLink in advData.ImagesData)
             {
-                await DownloadImageIfItsNotExist(Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, advData.ModName.Trim(Path.GetInvalidFileNameChars())), i.ToString(), imageLink);
+                await DownloadImageIfItsNotExist(
+                    Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder,
+                        advData.ModName.Trim(Path.GetInvalidFileNameChars())), i.ToString(), imageLink);
                 i++;
             }
         }
 
         #endregion
 
-        private static async Task DownloadImageIfItsNotExist(string path, string fileName, string link)
-        {
-            try
-            {
-                if (!Directory.Exists(path))
-                    Directory.CreateDirectory(path);
-
-                if (!File.Exists(Path.Combine(path, fileName)))
-                    using (var stream = await LogoDownloader.GetStreamAsync(link))
-                    {
-                        using (var fileStream = new FileStream(Path.Combine(path, fileName), FileMode.CreateNew))
-                        {
-                            await stream.CopyToAsync(fileStream);
-                        }
-                    }
-            }
-            catch
-            {
-
-            }
-        }
-
-        private static async Task DownloadImages(ModificationReposVersion mod)
-        {
-            if (!String.IsNullOrEmpty(mod.UIImageSourceLink))
-                await DownloadImageIfItsNotExist(Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, mod.Name), mod.Version, mod.UIImageSourceLink);
-
-            if (mod.ColorsInformation != null && !String.IsNullOrEmpty(mod.ColorsInformation.GenLauncherBackgroundImageLink))
-                await DownloadImageIfItsNotExist(Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, mod.Name), mod.Version + "bg", mod.ColorsInformation.GenLauncherBackgroundImageLink);
-        }
-
         #region Save/Load
+
         public static void ReadLocalModsData()
         {
             if (!File.Exists(EntryPoint.ConfigName))
@@ -798,9 +834,9 @@ namespace GenLauncherNet
             }
             catch
             {
-
             }
         }
+
         #endregion
     }
 }

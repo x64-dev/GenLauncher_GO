@@ -1,24 +1,20 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Threading;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.WPFElements
 {
     public class UpdateButton : Button
     {
-        public bool IsBlinking { get { return (bool)GetValue(IsBlinkingProperty); } set { SetValue(IsBlinkingProperty, value); } }
-        public static readonly DependencyProperty IsBlinkingProperty = DependencyProperty.Register("IsBlinking", typeof(bool), typeof(UpdateButton), new PropertyMetadata(false, (d, e) => { (d as UpdateButton).IsBlinkingChanged(); }));
-        public int BlinkCount { get { return (int)GetValue(BlinkCountProperty); } set { SetValue(BlinkCountProperty, value); } }
-        public static readonly DependencyProperty BlinkCountProperty = DependencyProperty.Register("BlinkCount", typeof(int), typeof(UpdateButton), new PropertyMetadata(10));
+        public static readonly DependencyProperty IsBlinkingProperty = DependencyProperty.Register("IsBlinking",
+            typeof(bool), typeof(UpdateButton),
+            new PropertyMetadata(false, (d, e) => { (d as UpdateButton).IsBlinkingChanged(); }));
+
+        public static readonly DependencyProperty BlinkCountProperty =
+            DependencyProperty.Register("BlinkCount", typeof(int), typeof(UpdateButton), new PropertyMetadata(10));
 
         Border blinkBorder;
 
@@ -43,8 +39,22 @@ namespace GenLauncherNet
                         grid.Children.Add(blinkBorder);
                     }
                 }
-                catch { }
+                catch
+                {
+                }
             };
+        }
+
+        public bool IsBlinking
+        {
+            get { return (bool)GetValue(IsBlinkingProperty); }
+            set { SetValue(IsBlinkingProperty, value); }
+        }
+
+        public int BlinkCount
+        {
+            get { return (int)GetValue(BlinkCountProperty); }
+            set { SetValue(BlinkCountProperty, value); }
         }
 
         public void Refresh()
@@ -58,7 +68,8 @@ namespace GenLauncherNet
                 return;
             if (IsBlinking)
             {
-                DoubleAnimation blinkAnime = new DoubleAnimation(0.5, new Duration(TimeSpan.FromMilliseconds(500)), FillBehavior.Stop);
+                DoubleAnimation blinkAnime = new DoubleAnimation(0.5, new Duration(TimeSpan.FromMilliseconds(500)),
+                    FillBehavior.Stop);
                 blinkAnime.AutoReverse = true;
                 blinkAnime.RepeatBehavior = new RepeatBehavior(BlinkCount);
                 blinkBorder?.BeginAnimation(OpacityProperty, blinkAnime);
@@ -79,6 +90,7 @@ namespace GenLauncherNet
                     if (childOfChild != null) return childOfChild;
                 }
             }
+
             return null;
         }
     }

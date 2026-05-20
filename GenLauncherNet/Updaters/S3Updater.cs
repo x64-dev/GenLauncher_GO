@@ -1,56 +1,56 @@
-﻿using GenLauncherNet.Utility;
-using Minio.Exceptions;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using GenLauncherNet.DataClasses;
+using GenLauncherNet.Utility;
+using Minio.Exceptions;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Updaters
 {
     public class S3Updater : IUpdater
     {
-        public event Action<long?, long, double?, ModificationViewModel, string> ProgressChanged;
-        public event Action<ModificationViewModel, DownloadResult> Done;
-        public DownloadResult DownloadResult;
-        public ModificationViewModel ModBoxData { get; set; }
-
-        private static HashSet<string> extensionsToCheckHash = new HashSet<string> { ".w3d", ".big", ".bik", ".gib", ".dds", ".tga", ".ini", ".scb", ".wnd", ".csf", ".str", ".bik" };
-
-        string _downloadUrl;
-        string _destinationFilePath;
-        string _downloadPath;
-        string _fileName;
-
-        TimerCallback timerCallback;
-        Timer _timer;
-
-        long _bytesRead = 0L;
-        long _totalBytesRead = 0L;
-        long _readCount = 0L;
-        long _timerReadCount = 0L;
-        byte[] _buffer = new byte[innerBufferSize];
-        bool _isMoreToRead = true;
-        HttpResponseMessage _response;
-        Stream _contentStream;
-        FileStream _fileStream;
-        long? _totalDownloadSize;
-        long? _downloadSize;
-        int _currentAttempt = 0;
-        HttpClient _httpClient;
-        
-
         const int innerBufferSize = 8192;
         const int bufferSize = innerBufferSize * 1024 * 4;
         const int connectionAttempts = 5;
 
+        private static HashSet<string> extensionsToCheckHash = new HashSet<string>
+            { ".w3d", ".big", ".bik", ".gib", ".dds", ".tga", ".ini", ".scb", ".wnd", ".csf", ".str", ".bik" };
+
+        byte[] _buffer = new byte[innerBufferSize];
+
+        long _bytesRead = 0L;
+        Stream _contentStream;
+        int _currentAttempt = 0;
+        string _destinationFilePath;
+        string _downloadPath;
+        long? _downloadSize;
+
+        string _downloadUrl;
+        string _fileName;
+        FileStream _fileStream;
+        HttpClient _httpClient;
+        bool _isMoreToRead = true;
+        long _readCount = 0L;
+        HttpResponseMessage _response;
+        Timer _timer;
+        long _timerReadCount = 0L;
+        long _totalBytesRead = 0L;
+        long? _totalDownloadSize;
+        public DownloadResult DownloadResult;
+
+        TimerCallback timerCallback;
+
         public S3Updater()
         {
         }
+
+        public event Action<long?, long, double?, ModificationViewModel, string> ProgressChanged;
+        public event Action<ModificationViewModel, DownloadResult> Done;
+        public ModificationViewModel ModBoxData { get; set; }
 
         public DownloadReadiness GetDownloadReadiness()
         {
@@ -58,12 +58,13 @@ namespace GenLauncherNet
             {
                 return new DownloadReadiness { ReadyToDownload = false, Error = ErrorType.TimeOutOfSync };
             }
+
             return new DownloadReadiness { ReadyToDownload = true, Error = 0 };
         }
 
         public void SetModificationInfo(ModificationViewModel modification)
         {
-            ModBoxData = modification;            
+            ModBoxData = modification;
         }
 
         public async Task StartDownloadModification()
@@ -75,7 +76,8 @@ namespace GenLauncherNet
                 _bytesRead = 0;
                 _httpClient = new HttpClient();
                 var reposFilesInfo = await GetFilesInfoFromS3Storage(ModBoxData);
-                var latestInstalledVersion = ModBoxData.ContainerModification.ModificationVersions.OrderBy(v => v).Where(v => v.Installed).LastOrDefault();
+                var latestInstalledVersion = ModBoxData.ContainerModification.ModificationVersions.OrderBy(v => v)
+                    .Where(v => v.Installed).LastOrDefault();
                 var folderName = GetTempCopyOfFolder();
                 await Task.Run(() => CopyUnchangedFiles(folderName, reposFilesInfo, latestInstalledVersion));
 
@@ -84,7 +86,8 @@ namespace GenLauncherNet
                     if (_totalDownloadSize.HasValue)
                     {
                         _totalDownloadSize = _totalDownloadSize.Value + (long)fileInfo.Size;
-                    } else
+                    }
+                    else
                     {
                         _totalDownloadSize = (long)fileInfo.Size;
                     }
@@ -107,8 +110,10 @@ namespace GenLauncherNet
                             return;
                         }
 
-                        _downloadUrl = string.Format("https://{0}/{1}/{2}/{3}", ModBoxData.LatestVersion.S3HostLink.Split(':')[0],
-                            ModBoxData.LatestVersion.S3BucketName, ModBoxData.LatestVersion.S3FolderName, fileInfo.FileName);
+                        _downloadUrl = string.Format("https://{0}/{1}/{2}/{3}",
+                            ModBoxData.LatestVersion.S3HostLink.Split(':')[0],
+                            ModBoxData.LatestVersion.S3BucketName, ModBoxData.LatestVersion.S3FolderName,
+                            fileInfo.FileName);
 
                         await Download();
                         if (!DownloadResult.Canceled && !DownloadResult.Crashed)
@@ -132,7 +137,8 @@ namespace GenLauncherNet
                     else
                     {
                         _currentAttempt++;
-                        ModBoxData.SetUIMessages("Connection timed out. Trying to reastablish connection... attempt: " + _currentAttempt);
+                        ModBoxData.SetUIMessages("Connection timed out. Trying to reastablish connection... attempt: " +
+                                                 _currentAttempt);
                         await StartDownloadModification();
                     }
                 }
@@ -158,7 +164,8 @@ namespace GenLauncherNet
                     else
                     {
                         _currentAttempt++;
-                        ModBoxData.SetUIMessages("Connection timed out. Trying to reastablish connection... attempt: " + _currentAttempt);
+                        ModBoxData.SetUIMessages("Connection timed out. Trying to reastablish connection... attempt: " +
+                                                 _currentAttempt);
                         await StartDownloadModification();
                     }
                 }
@@ -176,11 +183,32 @@ namespace GenLauncherNet
             }
         }
 
+        public void CancelDownload()
+        {
+            DownloadResult.Canceled = true;
+        }
+
+
+        public DownloadResult GetResult()
+        {
+            return DownloadResult;
+        }
+
+        public void Dispose()
+        {
+            _httpClient?.Dispose();
+            _contentStream?.Dispose();
+            _fileStream?.Dispose();
+            _fileStream = null;
+            _timer?.Dispose();
+            _readCount = 0;
+        }
+
         private async Task<bool> CheckFileSuccessDownload(ModificationFileInfo fileInfo)
         {
             if (!extensionsToCheckHash.Contains(Path.GetExtension(_fileName).ToLower()))
                 return true;
-                
+
             var fileGibName = Path.ChangeExtension(_destinationFilePath, "gib");
             if (File.Exists(_destinationFilePath))
             {
@@ -189,15 +217,14 @@ namespace GenLauncherNet
                     return true;
                 else File.Delete(_destinationFilePath);
             }
-            else
-            if (File.Exists(fileGibName))
+            else if (File.Exists(fileGibName))
             {
                 var hashSum = await Task.Run(() => MD5ChecksumCalculator.ComputeMD5Checksum(fileGibName));
                 if (String.Equals(hashSum, fileInfo.Hash, StringComparison.OrdinalIgnoreCase))
-                    return true; 
+                    return true;
                 else File.Delete(fileGibName);
             }
-            
+
             ModBoxData.SetUIMessages("Hash sum mismatch detected, restart file download");
             await Task.Delay(TimeSpan.FromSeconds(5));
             _totalBytesRead = _totalBytesRead - (long)fileInfo.Size;
@@ -207,12 +234,11 @@ namespace GenLauncherNet
         private async Task Download()
         {
             if (File.Exists(_destinationFilePath))
-            {                
+            {
                 var fi = new FileInfo(_destinationFilePath);
                 _bytesRead = fi.Length;
             }
-            else
-            if (File.Exists(Path.ChangeExtension(_destinationFilePath, "gib")))
+            else if (File.Exists(Path.ChangeExtension(_destinationFilePath, "gib")))
             {
                 var fi = new FileInfo(Path.ChangeExtension(_destinationFilePath, "gib"));
                 _bytesRead = fi.Length;
@@ -228,8 +254,8 @@ namespace GenLauncherNet
             _totalBytesRead += _bytesRead;
 
             if (leftBytes == 0)
-            {                
-               return;
+            {
+                return;
             }
 
             mes.Headers.Add("Range", String.Format("bytes={0}-{1}", _bytesRead, _downloadSize));
@@ -248,7 +274,7 @@ namespace GenLauncherNet
 
         private async Task DownloadFileFromS3HttpResponseMessage()
         {
-            _contentStream = await _response.Content.ReadAsStreamAsync();                       
+            _contentStream = await _response.Content.ReadAsStreamAsync();
             await ProcessS3ContentStream();
         }
 
@@ -280,8 +306,7 @@ namespace GenLauncherNet
 
                 if (_readCount % 10 == 0)
                     TriggerProgressChanged(_fileName);
-            }
-            while (_isMoreToRead);
+            } while (_isMoreToRead);
 
             TriggerProgressChanged(_fileName);
 
@@ -294,7 +319,8 @@ namespace GenLauncherNet
                 if (File.Exists(Path.ChangeExtension(_downloadPath + '/' + _fileName, ".gib")))
                     File.Delete(Path.ChangeExtension(_downloadPath + '/' + _fileName, ".gib"));
 
-                File.Move(_downloadPath + '/' + _fileName, Path.ChangeExtension(_downloadPath + '/' + _fileName, ".gib"));
+                File.Move(_downloadPath + '/' + _fileName,
+                    Path.ChangeExtension(_downloadPath + '/' + _fileName, ".gib"));
             }
         }
 
@@ -304,7 +330,6 @@ namespace GenLauncherNet
             _timerReadCount = -1;
             timerCallback = new TimerCallback(Count);
             _timer = new Timer(timerCallback, num, 5000, 10000);
-
         }
 
         public void Count(object obj)
@@ -355,33 +380,14 @@ namespace GenLauncherNet
 
         private void SetFileStream()
         {
-            _fileStream = new FileStream(_destinationFilePath, FileMode.Append, FileAccess.Write, FileShare.None, bufferSize, true);
-        }
-
-        public void CancelDownload()
-        {
-            DownloadResult.Canceled = true;
-        }
-        
-
-        public DownloadResult GetResult()
-        {
-            return DownloadResult;
-        }
-
-        public void Dispose()
-        {
-            _httpClient?.Dispose();
-            _contentStream?.Dispose();
-            _fileStream?.Dispose();
-            _fileStream = null;
-            _timer?.Dispose();
-            _readCount = 0;
+            _fileStream = new FileStream(_destinationFilePath, FileMode.Append, FileAccess.Write, FileShare.None,
+                bufferSize, true);
         }
 
         private string GetTempCopyOfFolder()
         {
-            var tempFolderName = ModBoxData.LatestVersion.GetFolderName() + EntryPoint.GenLauncherVersionFolderCopySuffix;
+            var tempFolderName =
+                ModBoxData.LatestVersion.GetFolderName() + EntryPoint.GenLauncherVersionFolderCopySuffix;
 
             if (!Directory.Exists(tempFolderName))
                 Directory.CreateDirectory(tempFolderName);
@@ -389,13 +395,15 @@ namespace GenLauncherNet
             return tempFolderName;
         }
 
-        private void GetModFilesInfoFromTempFolder(string prefix, DirectoryInfo directoryInfo, List<ModificationFileInfo> result)
+        private void GetModFilesInfoFromTempFolder(string prefix, DirectoryInfo directoryInfo,
+            List<ModificationFileInfo> result)
         {
             prefix += directoryInfo.Name + '/';
 
             foreach (var file in directoryInfo.GetFiles())
             {
-                result.Add(new ModificationFileInfo(prefix + file.Name, MD5ChecksumCalculator.ComputeMD5Checksum(file.FullName)));
+                result.Add(new ModificationFileInfo(prefix + file.Name,
+                    MD5ChecksumCalculator.ComputeMD5Checksum(file.FullName)));
             }
 
             foreach (var subDir in directoryInfo.GetDirectories())
@@ -405,7 +413,8 @@ namespace GenLauncherNet
         }
 
 
-        private void MoveDirectoryContent(string sourceDir, string destinationDir, bool recursive, List<ModificationFileInfo> reposFiles, string pathAddition)
+        private void MoveDirectoryContent(string sourceDir, string destinationDir, bool recursive,
+            List<ModificationFileInfo> reposFiles, string pathAddition)
         {
             var dir = new DirectoryInfo(sourceDir);
 
@@ -424,8 +433,14 @@ namespace GenLauncherNet
 
                 var fileSize = (ulong)file.Length;
 
-                if (!File.Exists(targetFilePath) && (reposFiles.Contains(new ModificationFileInfo(Path.Combine(pathAddition, file.Name).Replace("\\", "/"), MD5ChecksumCalculator.ComputeMD5Checksum(file.FullName), fileSize)) 
-                    || reposFiles.Contains(new ModificationFileInfo(Path.Combine(pathAddition, bigFileName).Replace("\\", "/"), MD5ChecksumCalculator.ComputeMD5Checksum(file.FullName), fileSize))))
+                if (!File.Exists(targetFilePath) && (reposFiles.Contains(new ModificationFileInfo(
+                                                         Path.Combine(pathAddition, file.Name).Replace("\\", "/"),
+                                                         MD5ChecksumCalculator.ComputeMD5Checksum(file.FullName),
+                                                         fileSize))
+                                                     || reposFiles.Contains(new ModificationFileInfo(
+                                                         Path.Combine(pathAddition, bigFileName).Replace("\\", "/"),
+                                                         MD5ChecksumCalculator.ComputeMD5Checksum(file.FullName),
+                                                         fileSize))))
                     file.CopyTo(targetFilePath);
             }
 
@@ -434,15 +449,18 @@ namespace GenLauncherNet
                 foreach (DirectoryInfo subDir in dirs)
                 {
                     string newDestinationDir = Path.Combine(destinationDir, subDir.Name);
-                    MoveDirectoryContent(subDir.FullName, newDestinationDir, true, reposFiles, Path.Combine(pathAddition, subDir.Name).Replace("\\", "/"));
+                    MoveDirectoryContent(subDir.FullName, newDestinationDir, true, reposFiles,
+                        Path.Combine(pathAddition, subDir.Name).Replace("\\", "/"));
                 }
             }
         }
 
-        private void CopyUnchangedFiles(string folderName, List<ModificationFileInfo> reposFiles, ModificationVersion latestInstalledVersion)
+        private void CopyUnchangedFiles(string folderName, List<ModificationFileInfo> reposFiles,
+            ModificationVersion latestInstalledVersion)
         {
             if (latestInstalledVersion != null)
-                MoveDirectoryContent(latestInstalledVersion.GetFolderName(), folderName, true, reposFiles, String.Empty);           
+                MoveDirectoryContent(latestInstalledVersion.GetFolderName(), folderName, true, reposFiles,
+                    String.Empty);
         }
 
         private async Task<List<ModificationFileInfo>> GetFilesInfoFromS3Storage(ModificationViewModel modData)

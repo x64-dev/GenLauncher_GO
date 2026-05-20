@@ -1,20 +1,20 @@
-using Minio;
-using Minio.DataModel;
-using Minio.DataModel.Args;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
+using GenLauncherNet.DataClasses;
+using Minio;
+using Minio.DataModel;
+using Minio.DataModel.Args;
 
 namespace GenLauncherNet
 {
     public class S3StorageHandler
     {
-        private IMinioClient minioClient;
-
         public const string GenInsavePKey = "S58TYR9ISEZV8PBP8QG1";
         public const string GenInsaveSKey = "b2RU1oqVU5toJRnb4gODrXX8sBSgoLcHRX6qPWxj";
+        private IMinioClient minioClient;
 
         public async Task<List<ModificationFileInfo>> GetModInfo(ModificationVersion version)
         {
@@ -75,7 +75,8 @@ namespace GenLauncherNet
 
             await foreach (Item item in minioClient.ListObjectsEnumAsync(args))
             {
-                filesList.Add(new ModificationFileInfo(item.Key.Replace(version.S3FolderName + '/', ""), item.ETag, item.Size));
+                filesList.Add(new ModificationFileInfo(item.Key.Replace(version.S3FolderName + '/', ""), item.ETag,
+                    item.Size));
             }
 
             return filesList;

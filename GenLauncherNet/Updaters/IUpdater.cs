@@ -1,16 +1,14 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
+using GenLauncherNet.DataClasses;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Updaters
 {
     public interface IUpdater
     {
+        ModificationViewModel ModBoxData { get; }
         event Action<long?, long, double?, ModificationViewModel, string> ProgressChanged;
         event Action<ModificationViewModel, DownloadResult> Done;
-        ModificationViewModel ModBoxData { get; }
         DownloadReadiness GetDownloadReadiness();
         Task StartDownloadModification();
         void CancelDownload();

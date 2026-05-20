@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Data.Common;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -14,15 +13,30 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using GenLauncherNet.DataClasses;
+using GenLauncherNet.HttpHandlers;
+using GenLauncherNet.Updaters;
 using GenLauncherNet.Utility;
-using Minio.Exceptions;
+using GenLauncherNet.WPFElements;
 
 namespace GenLauncherNet.Windows
 {
     public partial class MainWindow : Window
     {
-        [DllImport("kernel32.dll")]
-        private static extern bool AllocConsole();
+        private bool _DragAndDropDisable;
+
+        private Window _dragdropWindow = null;
+        private Point _dragStartPoint;
+        private bool _ignoreSelectionFlagMods = false;
+        private bool _ignoreSelectionFlagPatches = false;
+        private volatile bool _isGameRunning = false;
+        private volatile bool _isWBRunning = false;
+        private bool _updating = false;
+
+        private ObservableCollection<ModificationViewModel> AddonsListSource =
+            new ObservableCollection<ModificationViewModel>();
+
+        private volatile int downloadingCount = 0;
 
         private ObservableCollection<ModificationViewModel> ModsListSource =
             new ObservableCollection<ModificationViewModel>();
@@ -30,21 +44,7 @@ namespace GenLauncherNet.Windows
         private ObservableCollection<ModificationViewModel> PatchesListSource =
             new ObservableCollection<ModificationViewModel>();
 
-        private ObservableCollection<ModificationViewModel> AddonsListSource =
-            new ObservableCollection<ModificationViewModel>();
-
         private CancellationTokenSource tokenSource;
-        private bool _updating = false;
-        private bool _ignoreSelectionFlagMods = false;
-        private bool _ignoreSelectionFlagPatches = false;
-        private volatile bool _isGameRunning = false;
-        private volatile bool _isWBRunning = false;
-
-        private volatile int downloadingCount = 0;
-        private Point _dragStartPoint;
-
-        private Window _dragdropWindow = null;
-        private bool _DragAndDropDisable;
 
         public MainWindow()
         {
@@ -69,7 +69,7 @@ namespace GenLauncherNet.Windows
             UpdateWindowedStatus();
             UpdateQuickStartStatus();
             UpdateModsList();
-            UpdateTabs();            
+            UpdateTabs();
 
             if (DataHandler.GetSelectedMod() != null)
             {
@@ -82,6 +82,9 @@ namespace GenLauncherNet.Windows
 
             SetSelfUpdatingInfo(EntryPoint.SessionInfo.Connected);
         }
+
+        [DllImport("kernel32.dll")]
+        private static extern bool AllocConsole();
 
         private void UpdateLaunchesCount()
         {
@@ -139,7 +142,7 @@ namespace GenLauncherNet.Windows
             if (!File.Exists(imageFileName))
                 return;
 
-            container.Colors = new ColorsInfo(container.ContainerModification.ColorsInformation);            
+            container.Colors = new ColorsInfo(container.ContainerModification.ColorsInformation);
 
             var stream = File.OpenRead(imageFileName);
 
@@ -235,7 +238,7 @@ namespace GenLauncherNet.Windows
 
                     if (result == DragDropEffects.Move && !ModsList.SelectedItems.Contains(container))
                         ModsList.SelectedItems.Add(container);
-                    else 
+                    else
                         container.SetSelectedStatus();
 
                     _DragAndDropDisable = false;
@@ -459,7 +462,7 @@ namespace GenLauncherNet.Windows
                 UpdateProgress.Text = LocalizedStrings.Instance["Error"] + e.Message;
                 SetProgressBarInPassivelMode();
                 return;
-            }            
+            }
         }
 
         private void SetProgressBarInInstallMode()
@@ -598,7 +601,8 @@ namespace GenLauncherNet.Windows
 
         private async void ModsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (!_ignoreSelectionFlagMods && System.Windows.Input.Mouse.RightButton == MouseButtonState.Pressed && e.OriginalSource is ListBox)
+            if (!_ignoreSelectionFlagMods && System.Windows.Input.Mouse.RightButton == MouseButtonState.Pressed &&
+                e.OriginalSource is ListBox)
             {
                 if (DataHandler.GetSelectedMod() == null)
                 {
@@ -733,7 +737,8 @@ namespace GenLauncherNet.Windows
                     }
                     else
                     {
-                        if (!String.Equals(selectedPatch.ContainerModification.Name, newPatch.ContainerModification.Name, StringComparison.OrdinalIgnoreCase))
+                        if (!String.Equals(selectedPatch.ContainerModification.Name,
+                                newPatch.ContainerModification.Name, StringComparison.OrdinalIgnoreCase))
                         {
                             ((ModificationViewModel)listBox.SelectedItems[0]).SetUnSelectedStatus();
                             ((ModificationViewModel)listBox.SelectedItems[0]).ContainerModification.IsSelected = false;
@@ -835,6 +840,7 @@ namespace GenLauncherNet.Windows
                 }
             }
         }
+
         #endregion
 
         #region MainWindowEvents
@@ -936,7 +942,7 @@ namespace GenLauncherNet.Windows
             modData.PrepareControlsToDownloadMode();
             modData.SetUIMessages(LocalizedStrings.Instance["Preparing"]);
             modData.SetDownloader(updater);
-            updater.ProgressChanged += DownloadProgressChanged;            
+            updater.ProgressChanged += DownloadProgressChanged;
 
             try
             {
@@ -947,7 +953,8 @@ namespace GenLauncherNet.Windows
                     updater.Done += ModificationDownloadDone;
                     modData._GridControls._UpdateButton.IsEnabled = true;
                     await updater.StartDownloadModification();
-                } else
+                }
+                else
                 {
                     if (rdy.Error == ErrorType.TimeOutOfSync && !IsTimeSynchronized(modData))
                     {
@@ -970,7 +977,7 @@ namespace GenLauncherNet.Windows
             var secondaryMessage = LocalizedStrings.Instance["SyncTime"];
 
             var infoWindow = new InfoWindow(mainMessage, secondaryMessage)
-            { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
+                { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
             infoWindow.Ok.Visibility = Visibility.Hidden;
             infoWindow.Continue.Content = LocalizedStrings.Instance["SyncNow"];
             infoWindow.WarningPolygon1.Visibility = Visibility.Visible;
@@ -982,7 +989,7 @@ namespace GenLauncherNet.Windows
             {
                 downloadingCount -= 1;
                 modData.ClearDownloader();
-                DownloadCrashed(modData, LocalizedStrings.Instance["OutOfSyncCantUpdate"]); 
+                DownloadCrashed(modData, LocalizedStrings.Instance["OutOfSyncCantUpdate"]);
                 modData._GridControls._UpdateButton.IsEnabled = true;
                 return false;
             }
@@ -991,8 +998,9 @@ namespace GenLauncherNet.Windows
 
             if (TimeUtility.IsSysTimeOutOfSync())
             {
-                var errorWindow = new InfoWindow(LocalizedStrings.Instance["CantSync"], LocalizedStrings.Instance["SyncManually"])
-                { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
+                var errorWindow = new InfoWindow(LocalizedStrings.Instance["CantSync"],
+                        LocalizedStrings.Instance["SyncManually"])
+                    { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
 
                 errorWindow.ErrorPolygon1.Visibility = Visibility.Visible;
                 errorWindow.ErrorPolygon2.Visibility = Visibility.Visible;
@@ -1037,8 +1045,9 @@ namespace GenLauncherNet.Windows
 
         private void ModIncorrectInstallationNotify()
         {
-            var infoWindow = new InfoWindow(LocalizedStrings.Instance["FilesCorrupted"], LocalizedStrings.Instance["Reinstall"])
-            { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
+            var infoWindow = new InfoWindow(LocalizedStrings.Instance["FilesCorrupted"],
+                    LocalizedStrings.Instance["Reinstall"])
+                { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
             infoWindow.Continue.Visibility = Visibility.Hidden;
             infoWindow.Cancel.Visibility = Visibility.Hidden;
             infoWindow.ErrorPolygon1.Visibility = Visibility.Visible;
@@ -1055,7 +1064,8 @@ namespace GenLauncherNet.Windows
             SetIndexNumbersForMods();
         }
 
-        private void MoveModificationInList(ObservableCollection<ModificationViewModel> list, ModificationViewModel source, int sourceIndex, int targetIndex)
+        private void MoveModificationInList(ObservableCollection<ModificationViewModel> list,
+            ModificationViewModel source, int sourceIndex, int targetIndex)
         {
             if (sourceIndex < targetIndex)
             {
@@ -1199,7 +1209,8 @@ namespace GenLauncherNet.Windows
         {
             try
             {
-                using (var client = new ContentDownloader(DataHandler.VulkanData.DownloadLink, null, null, null, true, EntryPoint.VulkanDllsFolderName))
+                using (var client = new ContentDownloader(DataHandler.VulkanData.DownloadLink, null, null, null, true,
+                           EntryPoint.VulkanDllsFolderName))
                 {
                     client.ProgressChanged += LauncherUpdateProgressChanged;
                     SetProgressBarInInstallMode();
@@ -1431,7 +1442,7 @@ namespace GenLauncherNet.Windows
                 var mainMessage = LocalizedStrings.Instance["FirstRun"];
 
                 var infoWindow = new InfoWindow(mainMessage, LocalizedStrings.Instance["ApplyDefaultSettings"])
-                { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
+                    { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
                 infoWindow.Ok.Visibility = Visibility.Hidden;
 
                 infoWindow.Continue.Content = LocalizedStrings.Instance["Apply"];
@@ -1526,7 +1537,7 @@ namespace GenLauncherNet.Windows
 
             if (selectedModData != null && selectedModData.Downloader != null)
             {
-                modMessage = String.Format(LocalizedStrings.Instance["InstallInProgress"], 
+                modMessage = String.Format(LocalizedStrings.Instance["InstallInProgress"],
                     selectedModVersion.Name);
                 CreateErrorWindow(mainMessage, modMessage);
                 return false;
@@ -1585,7 +1596,6 @@ namespace GenLauncherNet.Windows
 
             if (DataHandler.GetSelectedMod() != null)
             {
-
                 var lastVersion = DataHandler.GetSelectedModVersions().OrderBy(m => m).Last();
 
                 if (!lastVersion.Installed)
@@ -1703,7 +1713,8 @@ namespace GenLauncherNet.Windows
 
             if (_isWBRunning)
             {
-                CreateErrorWindow(LocalizedStrings.Instance["LaunchAborted"], LocalizedStrings.Instance["WorldBuilderRunning"]);
+                CreateErrorWindow(LocalizedStrings.Instance["LaunchAborted"],
+                    LocalizedStrings.Instance["WorldBuilderRunning"]);
                 return;
             }
 
@@ -1805,52 +1816,53 @@ namespace GenLauncherNet.Windows
                     await CheckAndUpdateGentool();
                     await CheckAndUpdateVulkan();
 
-					bool bIsGeneralsOnline = false;
+                    bool bIsGeneralsOnline = false;
 
                     // Do we need to prompt for GO?
                     if (File.Exists("generalsonlinezh.exe"))
                     {
-						var infoWindow = new InfoWindow("Which game would you like to launch?", "Please choose a game client:")
-						{ WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
-						infoWindow.Ok.Visibility = Visibility.Hidden;
+                        var infoWindow = new InfoWindow("Which game would you like to launch?",
+                                "Please choose a game client:")
+                            { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
+                        infoWindow.Ok.Visibility = Visibility.Hidden;
 
-						infoWindow.Continue.Width = 150f;
-						infoWindow.Continue.Content = "Generals";
-						infoWindow.Cancel.Content = "GeneralsOnline";
-						infoWindow.Cancel.Width = 150f;
+                        infoWindow.Continue.Width = 150f;
+                        infoWindow.Continue.Content = "Generals";
+                        infoWindow.Cancel.Content = "GeneralsOnline";
+                        infoWindow.Cancel.Width = 150f;
 
-						infoWindow.ShowDialog();
+                        infoWindow.ShowDialog();
 
                         bool bSelectedGeneralsVanilla = infoWindow.GetResult();
-                        
+
                         // dont launch if they just closed the dialog box without selecting anything
                         if (!infoWindow.UserChoseAnOption())
                         {
-							_isGameRunning = false;
-							return;
+                            _isGameRunning = false;
+                            return;
                         }
 
-						if (!bSelectedGeneralsVanilla) // generals online
-						{
-							bIsGeneralsOnline = true;
-						}
-						else // generals vanilla
-						{
-							bIsGeneralsOnline = false;
-						}
-					}
+                        if (!bSelectedGeneralsVanilla) // generals online
+                        {
+                            bIsGeneralsOnline = true;
+                        }
+                        else // generals vanilla
+                        {
+                            bIsGeneralsOnline = false;
+                        }
+                    }
 
-						DataHandler.FirstRun = false;
-						var result = await GameLauncher.RunGame(bIsGeneralsOnline);
+                    DataHandler.FirstRun = false;
+                    var result = await GameLauncher.RunGame(bIsGeneralsOnline);
 
-						if (DataHandler.GetHideLauncher())
-							this.Show();
+                    if (DataHandler.GetHideLauncher())
+                        this.Show();
 
-						if (result && ModsList.SelectedItems.Count > 0)
-						{
-							var modContainer = ModsList.SelectedItems[0] as ModificationViewModel;
-							modContainer._GridControls._SupportButton.IsBlinking = true;
-						}
+                    if (result && ModsList.SelectedItems.Count > 0)
+                    {
+                        var modContainer = ModsList.SelectedItems[0] as ModificationViewModel;
+                        modContainer._GridControls._SupportButton.IsBlinking = true;
+                    }
                 }
                 else
                 {
@@ -1893,6 +1905,7 @@ namespace GenLauncherNet.Windows
                 await DataHandler.ReadOriginalGameAddonsAndPatches();
                 EnableUI();
             }
+
             PatchesList.Visibility = Visibility.Visible;
             ManualAddPatch.Visibility = Visibility.Visible;
         }
@@ -1906,6 +1919,7 @@ namespace GenLauncherNet.Windows
                 await DataHandler.ReadOriginalGameAddonsAndPatches();
                 EnableUI();
             }
+
             AddonsList.Visibility = Visibility.Visible;
             ManualAddAddon.Visibility = Visibility.Visible;
         }
@@ -1917,14 +1931,16 @@ namespace GenLauncherNet.Windows
 
             var modVersion = versions.Where(m => m.ModificationType == ModificationType.Mod).FirstOrDefault();
 
-            if (!EntryPoint.SessionInfo.Connected || string.IsNullOrEmpty(modVersion.S3HostLink) || string.IsNullOrEmpty(modVersion.S3BucketName))
+            if (!EntryPoint.SessionInfo.Connected || string.IsNullOrEmpty(modVersion.S3HostLink) ||
+                string.IsNullOrEmpty(modVersion.S3BucketName))
                 return false;
 
             if (!DataHandler.GetAskBeforeCheck())
                 return true;
 
-            var infoWindow = new InfoWindow(LocalizedStrings.Instance["CheckIntegrety"], LocalizedStrings.Instance["TakeLongTime"])
-            { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
+            var infoWindow = new InfoWindow(LocalizedStrings.Instance["CheckIntegrety"],
+                    LocalizedStrings.Instance["TakeLongTime"])
+                { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
             infoWindow.ModsMessage.FontSize = 17;
             infoWindow.Ok.Visibility = Visibility.Hidden;
             infoWindow.Continue.Content = LocalizedStrings.Instance["CheckFiles"];
@@ -1968,7 +1984,7 @@ namespace GenLauncherNet.Windows
             {
                 this.Hide();
                 var optionsWindow = new OptionsWindow()
-                { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
+                    { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
                 optionsWindow.ShowDialog();
                 this.Show();
                 UpdateTabs();
@@ -1983,7 +1999,8 @@ namespace GenLauncherNet.Windows
             }
             else
             {
-                CreateErrorWindow(LocalizedStrings.Instance["GameIsStillRunning"], LocalizedStrings.Instance["FinishProccess"]);
+                CreateErrorWindow(LocalizedStrings.Instance["GameIsStillRunning"],
+                    LocalizedStrings.Instance["FinishProccess"]);
             }
         }
 
@@ -2115,7 +2132,8 @@ namespace GenLauncherNet.Windows
                 string message;
 
                 if (String.IsNullOrEmpty(fileName))
-                    message = String.Format(LocalizedStrings.Instance["DownloadInProgress"], (totalBytesRead / 1048576).ToString(),
+                    message = String.Format(LocalizedStrings.Instance["DownloadInProgress"],
+                        (totalBytesRead / 1048576).ToString(),
                         (totalDownloadSize.Value / 1048576).ToString());
                 else
                     message = String.Format(LocalizedStrings.Instance["Download"], fileName,
@@ -2258,7 +2276,7 @@ namespace GenLauncherNet.Windows
             if (versionData != null)
             {
                 DataHandler.DeleteVersion(versionData);
-                versionData.ModBoxData.UpdateUIelements();                
+                versionData.ModBoxData.UpdateUIelements();
             }
         }
 
@@ -2302,7 +2320,8 @@ namespace GenLauncherNet.Windows
                 if (activeMod == null)
                 {
                     name = "Original Game";
-                } else
+                }
+                else
                 {
                     name = activeMod.Name;
                 }
@@ -2358,7 +2377,9 @@ namespace GenLauncherNet.Windows
 
             if (ModsListSource.Select(m => m.ContainerModification.Name.ToLower()).Contains(modName.ToLower()))
             {
-                var savedMod = ModsListSource.Where(m => String.Equals(m.ContainerModification.Name, modName, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+                var savedMod = ModsListSource.Where(m =>
+                        String.Equals(m.ContainerModification.Name, modName, StringComparison.OrdinalIgnoreCase))
+                    .FirstOrDefault();
                 ModsListSource.Remove(savedMod);
             }
 
@@ -2382,7 +2403,9 @@ namespace GenLauncherNet.Windows
 
             if (AddonsListSource.Select(m => m.ContainerModification.Name.ToLower()).Contains(modName.ToLower()))
             {
-                var savedMod = AddonsListSource.Where(m => String.Equals(m.ContainerModification.Name, modName, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+                var savedMod = AddonsListSource.Where(m =>
+                        String.Equals(m.ContainerModification.Name, modName, StringComparison.OrdinalIgnoreCase))
+                    .FirstOrDefault();
                 AddonsListSource.Remove(savedMod);
             }
 
@@ -2406,7 +2429,9 @@ namespace GenLauncherNet.Windows
 
             if (PatchesListSource.Select(m => m.ContainerModification.Name.ToLower()).Contains(modName.ToLower()))
             {
-                var savedMod = PatchesListSource.Where(m => String.Equals(m.ContainerModification.Name, modName, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+                var savedMod = PatchesListSource.Where(m =>
+                        String.Equals(m.ContainerModification.Name, modName, StringComparison.OrdinalIgnoreCase))
+                    .FirstOrDefault();
                 PatchesListSource.Remove(savedMod);
             }
 
@@ -2435,8 +2460,10 @@ namespace GenLauncherNet.Windows
                 var menuItem = (MenuItem)sender;
                 var container = ((ModificationViewModel)menuItem.DataContext);
 
-                var filePath = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, container.ContainerModification.Name, container.LatestVersion.Version);
-                var folderPath = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder, container.ContainerModification.Name);
+                var filePath = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder,
+                    container.ContainerModification.Name, container.LatestVersion.Version);
+                var folderPath = System.IO.Path.Combine(EntryPoint.LauncherFolder, EntryPoint.LauncherImageSubFolder,
+                    container.ContainerModification.Name);
                 await Task.Run(() => CopyNewModImages(folderPath, filePath, dlg.FileName));
                 container.Refresh();
                 EnableUI();
@@ -2471,7 +2498,8 @@ namespace GenLauncherNet.Windows
             var menuItem = (MenuItem)sender;
             var k = (ModificationViewModel)menuItem.DataContext;
 
-            var selectedVersion = k.ContainerModification.ModificationVersions.Where(m => m.IsSelected).FirstOrDefault();
+            var selectedVersion =
+                k.ContainerModification.ModificationVersions.Where(m => m.IsSelected).FirstOrDefault();
 
             if (selectedVersion != null)
             {
@@ -2481,14 +2509,16 @@ namespace GenLauncherNet.Windows
                 else
                 {
                     if (k.ContainerModification.ModificationType == ModificationType.Mod)
-                       CreateErrorWindow(LocalizedStrings.Instance["UnIsntalledMod"], LocalizedStrings.Instance["NeedToInstallMod"]);
+                        CreateErrorWindow(LocalizedStrings.Instance["UnIsntalledMod"],
+                            LocalizedStrings.Instance["NeedToInstallMod"]);
 
                     if (k.ContainerModification.ModificationType == ModificationType.Addon)
-                        CreateErrorWindow(LocalizedStrings.Instance["UnIsntalledAddon"], LocalizedStrings.Instance["NeedToInstallAddon"]);
+                        CreateErrorWindow(LocalizedStrings.Instance["UnIsntalledAddon"],
+                            LocalizedStrings.Instance["NeedToInstallAddon"]);
 
                     if (k.ContainerModification.ModificationType == ModificationType.Patch)
-                        CreateErrorWindow(LocalizedStrings.Instance["UnIsntalledPatch"], LocalizedStrings.Instance["NeedToInstallPatch"]);
-
+                        CreateErrorWindow(LocalizedStrings.Instance["UnIsntalledPatch"],
+                            LocalizedStrings.Instance["NeedToInstallPatch"]);
                 }
             }
         }
@@ -2496,7 +2526,7 @@ namespace GenLauncherNet.Windows
         private void CreatePathErrorWindow(string path)
         {
             var infoWindow = new InfoWindow(LocalizedStrings.Instance["CannotFindPath"], path)
-            { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
+                { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
             infoWindow.Continue.Visibility = Visibility.Hidden;
             infoWindow.Cancel.Visibility = Visibility.Hidden;
             infoWindow.ErrorPolygon1.Visibility = Visibility.Visible;
@@ -2511,9 +2541,11 @@ namespace GenLauncherNet.Windows
             var folderPath = "";
 
             if (EntryPoint.SessionInfo.GameMode == Game.ZeroHour)
-                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + "\\Command and Conquer Generals Zero Hour Data\\Replays";
+                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
+                             "\\Command and Conquer Generals Zero Hour Data\\Replays";
             else
-                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + "\\Command and Conquer Generals Data\\Replays";
+                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
+                             "\\Command and Conquer Generals Data\\Replays";
 
             if (Directory.Exists(folderPath))
                 Process.Start(folderPath);
@@ -2526,9 +2558,11 @@ namespace GenLauncherNet.Windows
             var folderPath = "";
 
             if (EntryPoint.SessionInfo.GameMode == Game.ZeroHour)
-                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + "\\Command and Conquer Generals Zero Hour Data\\Maps";
+                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
+                             "\\Command and Conquer Generals Zero Hour Data\\Maps";
             else
-                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + "\\Command and Conquer Generals Data\\Maps";
+                folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
+                             "\\Command and Conquer Generals Data\\Maps";
 
             if (Directory.Exists(folderPath))
                 Process.Start(folderPath);
@@ -2595,7 +2629,8 @@ namespace GenLauncherNet.Windows
             foreach (var item in menu.Items)
             {
                 var menuItem = item as MenuItem;
-                if (menuItem != null && String.Equals(menuItem.Header.ToString(), name, StringComparison.OrdinalIgnoreCase))
+                if (menuItem != null &&
+                    String.Equals(menuItem.Header.ToString(), name, StringComparison.OrdinalIgnoreCase))
                 {
                     menu.Items.Remove(item);
                     return;

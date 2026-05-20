@@ -1,29 +1,9 @@
-﻿using GenLauncherNet;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Controls;
+﻿using System.Windows.Controls;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.WPFElements
 {
     public class GridControls
     {
-        public NetworkInfoButton _NetworkInfo { get; }
-        public UpdateButton _UpdateButton { get; }
-        public UpdateButton _SupportButton { get; }
-        public ProgressBar _ProgressBar { get; }
-        public InfoTextBlock _InfoTextBlock { get; }
-        public VersionTextBox _VersionTextBlock { get; }
-        public ComboBox _ComboBox { get; }
-        public Image _Image { get; set; }
-        public NameTextBox _Name { get; set; }
-        public Border _ImageBorder { get; set; }
-        public ChangeLogButton _ChangeLogButton { get; set; }
-        public System.Windows.Shapes.Rectangle _DragAndDropRectangle { get; set; }
-        public System.Windows.Shapes.Rectangle _UpdateRectangle { get; set; }        
-
         public GridControls(Grid controlGrid)
         {
             foreach (var children in controlGrid.Children)
@@ -53,5 +33,19 @@ namespace GenLauncherNet
             _UpdateButton = controlGrid.FindName("Update") as UpdateButton;
             _SupportButton = controlGrid.FindName("Support") as UpdateButton;
         }
+
+        public NetworkInfoButton _NetworkInfo { get; }
+        public UpdateButton _UpdateButton { get; }
+        public UpdateButton _SupportButton { get; }
+        public ProgressBar _ProgressBar { get; }
+        public InfoTextBlock _InfoTextBlock { get; }
+        public VersionTextBox _VersionTextBlock { get; }
+        public ComboBox _ComboBox { get; }
+        public Image _Image { get; set; }
+        public NameTextBox _Name { get; set; }
+        public Border _ImageBorder { get; set; }
+        public ChangeLogButton _ChangeLogButton { get; set; }
+        public System.Windows.Shapes.Rectangle _DragAndDropRectangle { get; set; }
+        public System.Windows.Shapes.Rectangle _UpdateRectangle { get; set; }
     }
 }

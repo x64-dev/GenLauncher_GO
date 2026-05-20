@@ -1,23 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
+﻿using System.Windows;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Windows
 {
     public partial class InfoWindow : Window
     {
-        private bool ContinueLaunch = true;
         private bool ChoseAnOption = false;
+        private bool ContinueLaunch = true;
 
         public InfoWindow(string mainInfo, string modsInfo)
         {
@@ -30,15 +18,15 @@ namespace GenLauncherNet
 
         private void Ok_Click(object sender, RoutedEventArgs e)
         {
-			ChoseAnOption = true;
-			this.Close();
+            ChoseAnOption = true;
+            this.Close();
         }
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {
             ContinueLaunch = false;
-			ChoseAnOption = true;
-			this.Hide();
+            ChoseAnOption = true;
+            this.Hide();
         }
 
         public bool GetResult()
@@ -47,15 +35,15 @@ namespace GenLauncherNet
             return ContinueLaunch;
         }
 
-		public bool UserChoseAnOption()
-		{
-			return ChoseAnOption;
-		}
+        public bool UserChoseAnOption()
+        {
+            return ChoseAnOption;
+        }
 
-		private void Continue_Click(object sender, RoutedEventArgs e)
+        private void Continue_Click(object sender, RoutedEventArgs e)
         {
             ChoseAnOption = true;
-			this.Hide();
+            this.Hide();
         }
 
         private void SetColors()

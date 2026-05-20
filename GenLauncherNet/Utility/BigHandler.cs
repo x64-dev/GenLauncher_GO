@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Utility
 {
     public static class BinaryReaderExtension
     {
@@ -81,44 +80,6 @@ namespace GenLauncherNet
             }
         }
 
-        //Code by MementoMori
-        private class BigReader : BinaryReader
-        {
-            public BigReader(Stream stream) : base(stream, Encoding.ASCII) { }
-            /// <summary>
-            /// Read string
-            /// </summary>
-            /// <param name="charCount">Char count</param>
-            /// <returns>Return string</returns>
-            public string ReadString(int charCount)
-            {
-                StringBuilder stringBuilder = new StringBuilder(charCount);
-                for (int i = 0; i < charCount; i++)
-                    stringBuilder[i] = this.ReadChar();
-                return stringBuilder.ToString();
-            }
-            /// <summary>
-            /// Read string
-            /// </summary>
-            /// <param name="ch">Null terminated char</param>
-            /// <returns></returns>
-            public string ReadString(char ch)
-            {
-                StringBuilder stringBuilder = new StringBuilder();
-                for (; ; )
-                {
-                    //Проверку на конец потока
-                    char c = this.ReadChar();
-                    if (c == ch)
-                        return stringBuilder.ToString();
-                    else
-                        stringBuilder.Append(c);
-                }
-            }
-            public uint ReadUintBigEndian() => BitConverter.ToUInt32(this.ReadBytes(4).Reverse().ToArray(), 0);            
-            public uint ReadUintLittleEndian() => BitConverter.ToUInt32(this.ReadBytes(4), 0);
-        }
-
         public static bool FileContainsGameDataIni(string bigName)
         {
             var namesList = new List<string>();
@@ -129,7 +90,7 @@ namespace GenLauncherNet
             uint _entryCount = bigReader.ReadUintBigEndian();
             bigReader.ReadUintBigEndian();
 
-            for (uint i = 0; i < _entryCount ; i++)
+            for (uint i = 0; i < _entryCount; i++)
             {
                 bigReader.ReadUintLittleEndian();
                 bigReader.ReadUintLittleEndian();
@@ -141,8 +102,8 @@ namespace GenLauncherNet
                     bigReader.Dispose();
                     return true;
                 }
-
             }
+
             bigReader.Close();
             bigReader.Dispose();
 
@@ -188,6 +149,49 @@ namespace GenLauncherNet
                     break;
                 }
             }
+        }
+
+        //Code by MementoMori
+        private class BigReader : BinaryReader
+        {
+            public BigReader(Stream stream) : base(stream, Encoding.ASCII)
+            {
+            }
+
+            /// <summary>
+            ///     Read string
+            /// </summary>
+            /// <param name="charCount">Char count</param>
+            /// <returns>Return string</returns>
+            public string ReadString(int charCount)
+            {
+                StringBuilder stringBuilder = new StringBuilder(charCount);
+                for (int i = 0; i < charCount; i++)
+                    stringBuilder[i] = this.ReadChar();
+                return stringBuilder.ToString();
+            }
+
+            /// <summary>
+            ///     Read string
+            /// </summary>
+            /// <param name="ch">Null terminated char</param>
+            /// <returns></returns>
+            public string ReadString(char ch)
+            {
+                StringBuilder stringBuilder = new StringBuilder();
+                for (;;)
+                {
+                    //Проверку на конец потока
+                    char c = this.ReadChar();
+                    if (c == ch)
+                        return stringBuilder.ToString();
+                    else
+                        stringBuilder.Append(c);
+                }
+            }
+
+            public uint ReadUintBigEndian() => BitConverter.ToUInt32(this.ReadBytes(4).Reverse().ToArray(), 0);
+            public uint ReadUintLittleEndian() => BitConverter.ToUInt32(this.ReadBytes(4), 0);
         }
     }
 }

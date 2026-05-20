@@ -114,8 +114,8 @@ namespace GenLauncherNet.Utility
             var networkDateTime =
                 new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds((long)milliseconds);
 
-            
-           return networkDateTime.ToLocalTime();
+
+            return networkDateTime.ToLocalTime();
         }
 
         private static uint SwapEndianness(ulong x)

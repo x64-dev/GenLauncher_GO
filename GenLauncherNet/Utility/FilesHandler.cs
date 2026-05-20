@@ -1,11 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Utility
 {
     public static class FilesHandler
     {
@@ -22,7 +18,7 @@ namespace GenLauncherNet
             {
                 try
                 {
-                    foreach(var action in actions)
+                    foreach (var action in actions)
                     {
                         action(file);
                     }

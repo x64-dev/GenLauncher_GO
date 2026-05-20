@@ -1,34 +1,27 @@
-﻿using GenLauncherNet;
-using SevenZipExtractor;
-using System;
-using System.Collections.Generic;
-using System.Data.OleDb;
-using System.Diagnostics;
+﻿using System;
 using System.IO;
-using System.Linq;
 using System.Net.Http;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using SevenZipExtractor;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.HttpHandlers
 {
     public class ContentDownloader : IDisposable
     {
+        private readonly CancellationToken? _cancellationToken;
         private readonly string _downloadUrl;
         private string _destinationFilePath;
-        private readonly CancellationToken? _cancellationToken;
-        private string _tempFilePrefix = "";
-        private bool _extractionRequers;
         private string _downloadPath;
 
-        private HttpClient _httpClient;
-        public event Action<long?, long, int> ProgressChanged;
-        public event Action Done;
-
         private Action<string> _endingAction;
+        private bool _extractionRequers;
 
-        public ContentDownloader(string downloadUrl, Action<string> action, string tempPrefix, CancellationToken? cancellationToken = null, bool extractionRequers = true, string path = null)
+        private HttpClient _httpClient;
+        private string _tempFilePrefix = "";
+
+        public ContentDownloader(string downloadUrl, Action<string> action, string tempPrefix,
+            CancellationToken? cancellationToken = null, bool extractionRequers = true, string path = null)
         {
             _downloadUrl = downloadUrl;
             _cancellationToken = cancellationToken;
@@ -37,6 +30,14 @@ namespace GenLauncherNet
             _extractionRequers = extractionRequers;
             _downloadPath = path;
         }
+
+        public void Dispose()
+        {
+            _httpClient?.Dispose();
+        }
+
+        public event Action<long?, long, int> ProgressChanged;
+        public event Action Done;
 
         public async Task StartDownload()
         {
@@ -54,7 +55,8 @@ namespace GenLauncherNet
 
             if (String.IsNullOrEmpty(_destinationFilePath) && response.Content.Headers.ContentDisposition != null)
             {
-                fileName = response.Content.Headers.ContentDisposition.FileName.Replace("\"", String.Empty).Replace("\\", String.Empty);
+                fileName = response.Content.Headers.ContentDisposition.FileName.Replace("\"", String.Empty)
+                    .Replace("\\", String.Empty);
             }
             else
             {
@@ -80,7 +82,8 @@ namespace GenLauncherNet
             var buffer = new byte[8192];
             var isMoreToRead = true;
 
-            using (var fileStream = new FileStream(_destinationFilePath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true))
+            using (var fileStream = new FileStream(_destinationFilePath, FileMode.Create, FileAccess.Write,
+                       FileShare.None, 8192, true))
             {
                 do
                 {
@@ -107,9 +110,7 @@ namespace GenLauncherNet
 
                     if (readCount % 10 == 0)
                         TriggerProgressChanged(totalDownloadSize, totalBytesRead);
-                }
-                while (isMoreToRead);
-
+                } while (isMoreToRead);
             }
 
             TriggerProgressChanged(totalDownloadSize, totalBytesRead);
@@ -117,7 +118,7 @@ namespace GenLauncherNet
             var fileName = "GenLauncherDownloadingFile";
 
             if (_extractionRequers)
-               fileName = ExtractFileFromArchieve(_destinationFilePath);
+                fileName = ExtractFileFromArchieve(_destinationFilePath);
 
             if (_endingAction != null)
                 _endingAction(fileName);
@@ -157,14 +158,10 @@ namespace GenLauncherNet
 
             int progressPercentage = 0;
             if (totalDownloadSize.HasValue)
-                progressPercentage = Convert.ToInt32(Math.Round((double)totalBytesRead / totalDownloadSize.Value * 100, 2));
+                progressPercentage =
+                    Convert.ToInt32(Math.Round((double)totalBytesRead / totalDownloadSize.Value * 100, 2));
 
             ProgressChanged(totalDownloadSize, totalBytesRead, progressPercentage);
-        }
-
-        public void Dispose()
-        {
-            _httpClient?.Dispose();
         }
     }
 }

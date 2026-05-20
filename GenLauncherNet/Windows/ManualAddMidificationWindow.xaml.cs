@@ -1,29 +1,19 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
+using GenLauncherNet.Utility;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Windows
 {
     /// <summary>
-    /// Interaction logic for ModificationNames.xaml
+    ///     Interaction logic for ModificationNames.xaml
     /// </summary>
     public partial class ManualAddMidificationWindow : Window
     {
-        private List<string> FilesList = new List<string>();
         private string AddonPath;
-        public event Action<List<string>, string, string> CreateModCallback;
-        public event Action<List<string>, string ,string, string> CreateAddonCallback;
+        private List<string> FilesList = new List<string>();
 
         public ManualAddMidificationWindow(List<string> files, string addonPath = null)
         {
@@ -32,6 +22,9 @@ namespace GenLauncherNet
             InitializeComponent();
             SetColors();
         }
+
+        public event Action<List<string>, string, string> CreateModCallback;
+        public event Action<List<string>, string, string, string> CreateAddonCallback;
 
         private void SetColors()
         {
@@ -54,13 +47,15 @@ namespace GenLauncherNet
         {
             if (String.IsNullOrEmpty(ModificationName.Text))
             {
-                CreateErrorWindow(LocalizedStrings.Instance["OperationAborted"], LocalizedStrings.Instance["EnterModName"]);
+                CreateErrorWindow(LocalizedStrings.Instance["OperationAborted"],
+                    LocalizedStrings.Instance["EnterModName"]);
                 return;
             }
 
             if (String.IsNullOrEmpty(Version.Text))
             {
-                CreateErrorWindow(LocalizedStrings.Instance["OperationAborted"], LocalizedStrings.Instance["EnterModVersion"]);
+                CreateErrorWindow(LocalizedStrings.Instance["OperationAborted"],
+                    LocalizedStrings.Instance["EnterModVersion"]);
                 return;
             }
             else
@@ -69,7 +64,8 @@ namespace GenLauncherNet
 
                 if (digits.Length == 0)
                 {
-                    CreateErrorWindow(LocalizedStrings.Instance["OperationAborted"], LocalizedStrings.Instance["VersionMustContainNumbers"]);
+                    CreateErrorWindow(LocalizedStrings.Instance["OperationAborted"],
+                        LocalizedStrings.Instance["VersionMustContainNumbers"]);
                     return;
                 }
             }
@@ -79,7 +75,8 @@ namespace GenLauncherNet
 
             if (validCharactersModificationName.Length == 0 || validCharactersVersion.Length == 0)
             {
-                CreateErrorWindow(LocalizedStrings.Instance["OperationAborted"], LocalizedStrings.Instance["NameAndVersionValidSymbols"]);
+                CreateErrorWindow(LocalizedStrings.Instance["OperationAborted"],
+                    LocalizedStrings.Instance["NameAndVersionValidSymbols"]);
                 return;
             }
 
@@ -102,7 +99,7 @@ namespace GenLauncherNet
             try
             {
                 return Regex.Replace(strIn, @"[^\w\.@-]", "",
-                                     RegexOptions.None, TimeSpan.FromSeconds(1.5));
+                    RegexOptions.None, TimeSpan.FromSeconds(1.5));
             }
             // If we timeout when replacing invalid characters,
             // we should return Empty.
@@ -114,7 +111,8 @@ namespace GenLauncherNet
 
         private void CreateErrorWindow(string mainMessage, string modMessage)
         {
-            var infoWindow = new InfoWindow(mainMessage, modMessage) { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
+            var infoWindow = new InfoWindow(mainMessage, modMessage)
+                { WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
             infoWindow.Continue.Visibility = Visibility.Hidden;
             infoWindow.Cancel.Visibility = Visibility.Hidden;
             infoWindow.ErrorPolygon1.Visibility = Visibility.Visible;

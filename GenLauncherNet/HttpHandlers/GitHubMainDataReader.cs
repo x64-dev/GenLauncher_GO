@@ -2,17 +2,14 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
-using System.Text;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Xml.Serialization;
+using GenLauncherNet.DataClasses;
 using YamlDotNet.Serialization;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.HttpHandlers
 {
     public class GitHubMainDataReader : IDisposable
     {
@@ -23,7 +20,13 @@ namespace GenLauncherNet
         {
             _data = data;
             _httpClient = new HttpClient { Timeout = TimeSpan.FromDays(1) };
-            _httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("GenLauncher", Assembly.GetExecutingAssembly().GetName().Version.ToString()));
+            _httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("GenLauncher",
+                Assembly.GetExecutingAssembly().GetName().Version.ToString()));
+        }
+
+        public void Dispose()
+        {
+            _httpClient?.Dispose();
         }
 
         public List<string> GetReposModsNames()
@@ -31,7 +34,8 @@ namespace GenLauncherNet
             return _data.modDatas.Select(t => t.ModName).ToList();
         }
 
-        public async Task<Dictionary<ModificationReposVersion, ModAddonsAndPatches>> UpdateDownloadedModsDataFromRepos(List<string> downloadedMods)
+        public async Task<Dictionary<ModificationReposVersion, ModAddonsAndPatches>> UpdateDownloadedModsDataFromRepos(
+            List<string> downloadedMods)
         {
             var mods = new Dictionary<ModificationReposVersion, ModAddonsAndPatches>();
 
@@ -70,7 +74,8 @@ namespace GenLauncherNet
             return null;
         }
 
-        public async Task<KeyValuePair<ModificationReposVersion, ModAddonsAndPatches>> DownloadModData(ModAddonsAndPatches modData)
+        public async Task<KeyValuePair<ModificationReposVersion, ModAddonsAndPatches>> DownloadModData(
+            ModAddonsAndPatches modData)
         {
             ModificationReposVersion modification = null;
 
@@ -80,9 +85,12 @@ namespace GenLauncherNet
             return new KeyValuePair<ModificationReposVersion, ModAddonsAndPatches>(modification, modData);
         }
 
-        public async Task<KeyValuePair<ModificationReposVersion, ModAddonsAndPatches>> DownloadModDataByName(string Name)
+        public async Task<KeyValuePair<ModificationReposVersion, ModAddonsAndPatches>> DownloadModDataByName(
+            string Name)
         {
-            var modData = _data.modDatas.Where(t => String.Equals(t.ModName.ToLower(), Name.ToLower(), StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+            var modData = _data.modDatas
+                .Where(t => String.Equals(t.ModName.ToLower(), Name.ToLower(), StringComparison.OrdinalIgnoreCase))
+                .FirstOrDefault();
 
             return await DownloadModData(modData);
         }
@@ -144,10 +152,7 @@ namespace GenLauncherNet
 
                     totalBytesRead += bytesRead;
                     readCount += 1;
-
-
-                }
-                while (isMoreToRead);
+                } while (isMoreToRead);
 
                 memStream.Seek(0, SeekOrigin.Begin);
 
@@ -157,11 +162,6 @@ namespace GenLauncherNet
 
                 return modification;
             }
-        }
-
-        public void Dispose()
-        {
-            _httpClient?.Dispose();
         }
     }
 }

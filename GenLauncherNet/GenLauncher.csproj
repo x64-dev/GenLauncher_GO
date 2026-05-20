@@ -1,77 +1,77 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
-    <RootNamespace>GenLauncherNet</RootNamespace>
-    <AssemblyName>GenLauncher</AssemblyName>
-    <StartupObject>GenLauncherNet.EntryPoint</StartupObject>
-    <ApplicationManifest>app1.manifest</ApplicationManifest>
-    <ApplicationIcon>fd.ico</ApplicationIcon>
-    <Configurations>Debug;Release</Configurations>
-    <LangVersion>14.0</LangVersion>
-    <Nullable>disable</Nullable>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <Deterministic>true</Deterministic>
-  </PropertyGroup>
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <UseWPF>true</UseWPF>
+        <UseWindowsForms>true</UseWindowsForms>
+        <RootNamespace>GenLauncherNet</RootNamespace>
+        <AssemblyName>GenLauncher</AssemblyName>
+        <StartupObject>GenLauncherNet.EntryPoint</StartupObject>
+        <ApplicationManifest>app1.manifest</ApplicationManifest>
+        <ApplicationIcon>fd.ico</ApplicationIcon>
+        <Configurations>Debug;Release</Configurations>
+        <LangVersion>14.0</LangVersion>
+        <Nullable>disable</Nullable>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+        <Deterministic>true</Deterministic>
+    </PropertyGroup>
 
-  <PropertyGroup>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <PlatformTarget>x64</PlatformTarget>
-    <Prefer32Bit>false</Prefer32Bit>
-    <SelfContained>true</SelfContained>
-    <PublishSingleFile>true</PublishSingleFile>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <DebugType>embedded</DebugType>
-    <PublishReadyToRun>false</PublishReadyToRun>
-    <PublishTrimmed>false</PublishTrimmed>
-  </PropertyGroup>
+    <PropertyGroup>
+        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+        <PlatformTarget>x64</PlatformTarget>
+        <Prefer32Bit>false</Prefer32Bit>
+        <SelfContained>true</SelfContained>
+        <PublishSingleFile>true</PublishSingleFile>
+        <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+        <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+        <DebugType>embedded</DebugType>
+        <PublishReadyToRun>false</PublishReadyToRun>
+        <PublishTrimmed>false</PublishTrimmed>
+    </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
-    <SelfContained>false</SelfContained>
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-  </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+        <SelfContained>false</SelfContained>
+        <DebugSymbols>true</DebugSymbols>
+        <DebugType>full</DebugType>
+        <Optimize>false</Optimize>
+        <DefineConstants>DEBUG;TRACE</DefineConstants>
+    </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <DebugType>embedded</DebugType>
-    <Optimize>true</Optimize>
-    <DefineConstants>TRACE</DefineConstants>
-  </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <DebugType>embedded</DebugType>
+        <Optimize>true</Optimize>
+        <DefineConstants>TRACE</DefineConstants>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Minio" Version="7.0.0" />
-    <PackageReference Include="SevenZipExtractor" Version="1.0.19" />
-    <PackageReference Include="WPFLocalizeExtension" Version="3.10.0" />
-    <PackageReference Include="YamlDotNet" Version="17.1.0" />
-    <PackageReference Include="CommunityToolkit.HighPerformance" Version="8.4.2" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.8" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.8" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.8" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.8" />
-    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.8" />
-    <PackageReference Include="Microsoft.Extensions.Primitives" Version="10.0.8" />
-    <PackageReference Include="System.IO.Hashing" Version="10.0.8" />
-    <PackageReference Include="System.Management" Version="10.0.8" />
-    <PackageReference Include="System.Reactive" Version="6.1.0" />
-  </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Minio" Version="7.0.0"/>
+        <PackageReference Include="SevenZipExtractor" Version="1.0.19"/>
+        <PackageReference Include="WPFLocalizeExtension" Version="3.10.0"/>
+        <PackageReference Include="YamlDotNet" Version="17.1.0"/>
+        <PackageReference Include="CommunityToolkit.HighPerformance" Version="8.4.2"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.8"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.8"/>
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.8"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.8"/>
+        <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.8"/>
+        <PackageReference Include="Microsoft.Extensions.Primitives" Version="10.0.8"/>
+        <PackageReference Include="System.IO.Hashing" Version="10.0.8"/>
+        <PackageReference Include="System.Management" Version="10.0.8"/>
+        <PackageReference Include="System.Reactive" Version="6.1.0"/>
+    </ItemGroup>
 
-  <ItemGroup>
-    <EmbeddedResource Include="d3d8.cfg" />
-    <EmbeddedResource Include="Options\options.ini" />
-    <EmbeddedResource Include="Images\uamG.jpg" />
-    <EmbeddedResource Include="Images\uamZH.jpg" />
-    <EmbeddedResource Include="Dlls\x64\7z.dll" />
-    <EmbeddedResource Include="Dlls\x86\7z.dll" />
-    <Resource Include="Images\Background.png" />
-    <Resource Include="Images\BackgroundGenerals.png" />
-    <Resource Include="Images\gl01.png" />
-    <Resource Include="Images\gl02.png" />
-    <Resource Include="Images\vulkan.png" />
-  </ItemGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="d3d8.cfg"/>
+        <EmbeddedResource Include="Options\options.ini"/>
+        <EmbeddedResource Include="Images\uamG.jpg"/>
+        <EmbeddedResource Include="Images\uamZH.jpg"/>
+        <EmbeddedResource Include="Dlls\x64\7z.dll"/>
+        <EmbeddedResource Include="Dlls\x86\7z.dll"/>
+        <Resource Include="Images\Background.png"/>
+        <Resource Include="Images\BackgroundGenerals.png"/>
+        <Resource Include="Images\gl01.png"/>
+        <Resource Include="Images\gl02.png"/>
+        <Resource Include="Images\vulkan.png"/>
+    </ItemGroup>
 </Project>

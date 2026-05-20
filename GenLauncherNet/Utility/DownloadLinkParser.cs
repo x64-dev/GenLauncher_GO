@@ -1,10 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.Utility
 {
     public static class DownloadsLinkParser
     {
@@ -39,12 +36,17 @@ namespace GenLauncherNet
             {
                 var linkParts = link.Replace("https://onedrive.live.com/?", string.Empty).Split('&').ToList();
 
-                var cid = linkParts.Where(t => t.Contains("cid=")).Select(t => t.Replace("cid=", string.Empty)).FirstOrDefault();
-                var authKey = linkParts.Where(t => t.Contains("authkey=")).Select(t => t.Replace("authkey=", string.Empty)).FirstOrDefault();
-                var resid = linkParts.Where(t => t.Contains("id=") && !t.Contains("cid=")).Select(t => t.Replace("id=", string.Empty)).FirstOrDefault();
+                var cid = linkParts.Where(t => t.Contains("cid=")).Select(t => t.Replace("cid=", string.Empty))
+                    .FirstOrDefault();
+                var authKey = linkParts.Where(t => t.Contains("authkey="))
+                    .Select(t => t.Replace("authkey=", string.Empty)).FirstOrDefault();
+                var resid = linkParts.Where(t => t.Contains("id=") && !t.Contains("cid="))
+                    .Select(t => t.Replace("id=", string.Empty)).FirstOrDefault();
 
-                result = String.Format("https://onedrive.live.com/download?cid={0}&resid={1}&authkey={2}", cid, resid, authKey);
+                result = String.Format("https://onedrive.live.com/download?cid={0}&resid={1}&authkey={2}", cid, resid,
+                    authKey);
             }
+
             return result;
         }
     }

@@ -1,20 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace GenLauncherNet
+namespace GenLauncherNet.DataClasses
 {
     public class GameModification : ModificationVersion
     {
-        public List<ModificationVersion> ModificationVersions { get; set; } = new List<ModificationVersion>();
-
-        public int NumberInList { get; set; }
-
         public GameModification()
         {
-
         }
 
         public GameModification(ModificationVersion version)
@@ -23,6 +15,10 @@ namespace GenLauncherNet
             this.DependenceName = version.DependenceName;
             UpdateModificationData(version);
         }
+
+        public List<ModificationVersion> ModificationVersions { get; set; } = new List<ModificationVersion>();
+
+        public int NumberInList { get; set; }
 
         public void UpdateModificationData(ModificationVersion version)
         {
@@ -57,7 +53,8 @@ namespace GenLauncherNet
             if (obj.GetType() != this.GetType()) return false;
 
             GameModification modification = (GameModification)obj;
-            return (String.Equals(this.Name.ToLowerInvariant(), modification.Name.ToLowerInvariant(), StringComparison.CurrentCultureIgnoreCase));
+            return (String.Equals(this.Name.ToLowerInvariant(), modification.Name.ToLowerInvariant(),
+                StringComparison.CurrentCultureIgnoreCase));
         }
 
         public override int GetHashCode()
